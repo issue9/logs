@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -167,7 +167,7 @@ func (e *Record) DepthError(depth int, err error) *Record {
 
 	switch ee := err.(type) {
 	case xerrors.Formatter:
-		e.AppendMessage = func(b *Buffer) { appendError(e.logs.printer, b, ee) }
+		e.AppendMessage = func(b *Buffer) { AppendError(e.logs.printer, b, ee) }
 	case localeutil.Stringer:
 		if pp := e.logs.printer; pp != nil {
 			e.AppendMessage = func(b *Buffer) { b.AppendString(ee.LocaleString(pp)) }
@@ -191,7 +191,8 @@ func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) *Record {
 	return e.initLocationCreated(depth)
 }
 
-func appendError(p *localeutil.Printer, b *Buffer, ef xerrors.Formatter) {
+// AppendError 将 ef 写入 b
+func AppendError(p *localeutil.Printer, b *Buffer, ef xerrors.Formatter) {
 	err := ef.FormatError(b)
 	for err != nil {
 		switch e2 := err.(type) {

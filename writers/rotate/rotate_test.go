@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/issue9/assert/v5"
+	"github.com/issue9/assert/v6"
 )
 
 var _ io.WriteCloser = &rotate{}

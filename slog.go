@@ -8,16 +8,27 @@ import (
 	"context"
 	"log/slog"
 	"runtime"
-	"slices"
 )
 
-var slog2Logs = map[slog.Level]Level{
-	slog.LevelInfo:      LevelInfo,
-	slog.LevelInfo + 1:  LevelTrace,
-	slog.LevelDebug:     LevelDebug,
-	slog.LevelWarn:      LevelWarn,
-	slog.LevelError:     LevelError,
-	slog.LevelError + 1: LevelFatal,
+func slog2Logs(lv slog.Level) Level {
+	switch {
+	case lv < slog.LevelDebug:
+		return LevelDebug
+	case lv < slog.LevelInfo:
+		return LevelDebug
+	case lv == slog.LevelInfo:
+		return LevelInfo
+	case lv == slog.LevelInfo+1:
+		return LevelTrace
+	case lv < slog.LevelWarn:
+		return LevelTrace
+	case lv < slog.LevelError:
+		return LevelWarn
+	case lv == slog.LevelError:
+		return LevelError
+	default:
+		return LevelFatal
+	}
 }
 
 type slogHandler struct {
@@ -32,7 +43,7 @@ type slogHandler struct {
 func (logs *Logs) SLogHandler() slog.Handler { return &slogHandler{l: logs} }
 
 func (h *slogHandler) Enabled(ctx context.Context, lv slog.Level) bool {
-	return h.l.IsEnable(slog2Logs[lv])
+	return h.l.IsEnable(slog2Logs(lv))
 }
 
 func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
@@ -43,7 +54,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
-		rr.with(h.prefix+attr.Key, attr.Value.Any())
+		rr.with(attr.Key, attr.Value.Any())
 	}
 	r.Attrs(func(attr slog.Attr) bool {
 		rr.with(h.prefix+attr.Key, attr.Value.Any())
@@ -57,17 +68,19 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 		}
 	}
 
-	rr.Output(h.l.Logger(slog2Logs[r.Level]))
+	rr.Output(h.l.Logger(slog2Logs(r.Level)))
 
 	return nil
 }
 
 func (h *slogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	var a []slog.Attr
-	if len(h.attrs) == 0 {
-		a = attrs
-	} else {
-		a = append(slices.Clip(h.attrs), attrs...)
+	a := make([]slog.Attr, 0, len(h.attrs)+len(attrs))
+	a = append(a, h.attrs...)
+	for _, attr := range attrs {
+		if h.prefix != "" {
+			attr.Key = h.prefix + attr.Key
+		}
+		a = append(a, attr)
 	}
 
 	return &slogHandler{
@@ -85,6 +98,6 @@ func (h *slogHandler) WithGroup(name string) slog.Handler {
 	return &slogHandler{
 		l:      h.l,
 		attrs:  h.attrs,
-		prefix: name + "." + h.prefix,
+		prefix: h.prefix + name + ".",
 	}
 }

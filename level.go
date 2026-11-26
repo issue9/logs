@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -59,4 +59,12 @@ func ParseLevel(s string) (Level, error) {
 	}
 
 	return -1, fmt.Errorf("无效的值 %s", s)
+}
+
+func levels2Uint8(levels []Level) uint8 {
+	var ret uint8
+	for _, l := range levels {
+		ret |= 1 << l
+	}
+	return ret
 }

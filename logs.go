@@ -20,7 +20,7 @@ var attrLogsPool = &sync.Pool{
 type Logs struct {
 	loggers map[Level]*Logger
 
-	levels        []Level
+	levels        uint8
 	attrs         map[string]any
 	location      bool
 	detail        bool
@@ -78,7 +78,7 @@ func New(h Handler, o ...Option) *Logs {
 	l := &Logs{
 		loggers: make(map[Level]*Logger, len(levelStrings)),
 
-		levels: AllLevels(),
+		levels: levels2Uint8(AllLevels()),
 		attrs:  make(map[string]any, 10),
 	}
 	for _, opt := range o {
@@ -99,7 +99,7 @@ func New(h Handler, o ...Option) *Logs {
 // Enable 允许的日志通道
 //
 // 调用此函数之后，所有不在 level 参数的通道都将被关闭。
-func (logs *Logs) Enable(level ...Level) { logs.levels = slices.Clone(level) }
+func (logs *Logs) Enable(level ...Level) { logs.levels = levels2Uint8(level) }
 
 // AppendAttrs 为所有的 [Logger] 对象添加属性
 func (logs *Logs) AppendAttrs(attrs map[string]any) {
@@ -109,7 +109,10 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 }
 
 // IsEnable 指定级别日志是否会真实被启用
-func (logs *Logs) IsEnable(l Level) bool { return slices.Index(logs.levels, l) >= 0 }
+func (logs *Logs) IsEnable(l Level) bool {
+	v := uint8(1) << l
+	return logs.levels&v == v
+}
 
 func (logs *Logs) INFO() *Logger { return logs.Logger(LevelInfo) }
 
@@ -159,6 +162,7 @@ func (logs *AttrLogs) FATAL() *Logger { return logs.Logger(LevelFatal) }
 
 // Logger 返回指定级别的日志对象
 func (logs *AttrLogs) Logger(lv Level) *Logger {
+	// 无论 lv 当前的状态是否是启用的，都初始化。因为后续可能通过 logs.Enable 启用。
 	if _, found := logs.loggers[lv]; !found {
 		logs.loggers[lv] = logs.logs.Logger(lv).New(logs.attrs)
 	}

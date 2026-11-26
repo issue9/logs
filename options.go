@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -7,7 +7,6 @@ package logs
 import (
 	"fmt"
 	"log/slog"
-	"slices"
 
 	"github.com/issue9/localeutil"
 )
@@ -31,7 +30,7 @@ func WithStd() Option { return func(l *Logs) { slog.SetDefault(slog.New(l.SLogHa
 // WithLevels 指定启用的日志级别
 //
 // 之后也可以通过 [Logs.Enable] 进行修改。
-func WithLevels(lv ...Level) Option { return func(l *Logs) { l.levels = slices.Clone(lv) } }
+func WithLevels(lv ...Level) Option { return func(l *Logs) { l.levels = levels2Uint8(lv) } }
 
 // WithLocale 指定本地化信息
 //

@@ -353,8 +353,10 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 //
 // 返回对象的 [Handler.New] 方法会根据其传递的 Level 参数从 d 中选择一个相应的对象返回。
 func NewDispatchHandler(d map[Level]Handler) Handler {
-	if len(d) != len(levelStrings) {
-		panic("NewDispatchHandler: 需指定所有 Level 对应的对象")
+	for lv := range levelStrings {
+		if h, found := d[lv]; !found || h == nil {
+			panic("NewDispatchHandler: 需指定所有 Level 对应的对象")
+		}
 	}
 
 	return &dispatchHandler{handlers: d}

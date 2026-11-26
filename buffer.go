@@ -63,12 +63,12 @@ func (w *Buffer) AppendFloat(n float64, fmt byte, prec, bitSize int) *Buffer {
 }
 
 func (w *Buffer) AppendInt(n int64, base int) *Buffer {
-	w.data = strconv.AppendInt(w.data, n, 10)
+	w.data = strconv.AppendInt(w.data, n, base)
 	return w
 }
 
 func (w *Buffer) AppendUint(n uint64, base int) *Buffer {
-	w.data = strconv.AppendUint(w.data, n, 10)
+	w.data = strconv.AppendUint(w.data, n, base)
 	return w
 }
 

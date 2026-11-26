@@ -101,9 +101,9 @@ func TestJSONFormat(t *testing.T) {
 	l := New(NewJSONHandler(buf), WithCreated(layout), WithLocation(true))
 	e := newRecord(a, l)
 	e.AppendCreated = func(b *Buffer) { b.AppendTime(now, l.createdFormat) }
-	e.with("m1", marshalObject("m1"))
+	e.with("m1", marshalObject(`m"1`))
 	e.Output(l.WARN())
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`+"\n")
+	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)

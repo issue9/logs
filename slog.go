@@ -43,10 +43,10 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
-		rr.with(h.prefix+attr.Key, attr.Value)
+		rr.with(h.prefix+attr.Key, attr.Value.Any())
 	}
 	r.Attrs(func(attr slog.Attr) bool {
-		rr.with(h.prefix+attr.Key, attr.Value)
+		rr.with(h.prefix+attr.Key, attr.Value.Any())
 		return true
 	})
 

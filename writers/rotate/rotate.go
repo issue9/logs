@@ -45,7 +45,7 @@ func New(format, dir string, size int64) (io.WriteCloser, error) {
 	}
 
 	stat, err := os.Stat(dir)
-	if (err != nil && !os.IsExist(err)) || !stat.IsDir() {
+	if (err != nil && !os.IsExist(err)) || (stat != nil && !stat.IsDir()) {
 		if !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
@@ -106,7 +106,11 @@ func (r *rotate) open() error {
 			return err
 		}
 
-		r.wSize = 0
+		stat, err := r.w.Stat()
+		if err != nil {
+			return err
+		}
+		r.wSize = stat.Size()
 		return nil
 	}
 
@@ -143,5 +147,7 @@ func (r *rotate) Close() error {
 	if r.w == nil {
 		return nil
 	}
+
+	defer func() { r.w = nil }()
 	return r.w.Close()
 }

@@ -5,6 +5,7 @@
 package logs
 
 import (
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
 	"io"
@@ -201,14 +202,29 @@ func (h *jsonHandler) Handle(e *Record) {
 
 	b.AppendBytes(h.level...)
 
-	b.AppendString(`"message":"`).AppendFunc(e.AppendMessage).AppendBytes('"')
+	b.AppendString(`"message":`).AppendFunc(func(b *Buffer) {
+		buf := NewBuffer(b.Detail())
+		e.AppendMessage(buf)
+		b.data, _ = jsontext.AppendQuote(b.data, buf.data)
+		buf.Free()
+	})
 
 	if e.AppendCreated != nil {
-		b.AppendString(`,"created":"`).AppendFunc(e.AppendCreated).AppendBytes('"')
+		b.AppendString(`,"created":`).AppendFunc(func(b *Buffer) {
+			buf := NewBuffer(b.Detail())
+			e.AppendCreated(buf)
+			b.data, _ = jsontext.AppendQuote(b.data, buf.data)
+			buf.Free()
+		})
 	}
 
 	if e.AppendLocation != nil {
-		b.AppendString(`,"path":"`).AppendFunc(e.AppendLocation).AppendBytes('"')
+		b.AppendString(`,"path":`).AppendFunc(func(b *Buffer) {
+			buf := NewBuffer(b.Detail())
+			e.AppendLocation(buf)
+			b.data, _ = jsontext.AppendQuote(b.data, buf.data)
+			buf.Free()
+		})
 	}
 
 	if len(e.Attrs) > 0 || len(h.attrs) > 0 {
@@ -260,12 +276,13 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 		if i > 0 {
 			b.AppendBytes(',')
 		}
-		b.AppendString(`{"`).AppendString(p.K).AppendString(`":`)
+		b.AppendString(`{`)
+		b.data, _ = jsontext.AppendQuote(b.data, p.K)
+		b.AppendString(`:`)
 
 		switch v := p.V.(type) {
-		// 字符串中可能包含引号，所以不能简单的使用 AppendString
-		//case string:
-		//b.AppendBytes('"').AppendString(v).AppendBytes('"')
+		case string:
+			b.data, _ = jsontext.AppendQuote(b.data, v)
 		case int:
 			b.AppendInt(int64(v), 10)
 		case int64:

@@ -33,6 +33,7 @@ type AttrLogs struct {
 	attrs   map[string]any
 	loggers map[Level]*Logger
 	logs    *Logs
+	isFree  bool // 防止多次回收
 }
 
 // Marshaler 定义了序列化日志属性的方法
@@ -127,6 +128,7 @@ func (logs *Logs) New(attrs map[string]any) *AttrLogs {
 	l.attrs = attrs
 	clear(l.loggers)
 	l.logs = logs
+	l.isFree = false
 	return l
 }
 
@@ -179,5 +181,8 @@ func FreeAttrLogs(logs *AttrLogs) {
 		}
 	}
 
-	attrLogsPool.Put(logs)
+	if !logs.isFree {
+		logs.isFree = true
+		attrLogsPool.Put(logs)
+	}
 }

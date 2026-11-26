@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -18,9 +18,10 @@ var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}
 
 // Logger 日志对象
 type Logger struct {
-	lv   Level
-	logs *Logs
-	h    Handler
+	lv     Level
+	logs   *Logs
+	h      Handler
+	isFree bool
 }
 
 // IsEnable 当前日志是否会真实输出内容
@@ -88,6 +89,7 @@ func (l *Logger) New(attrs map[string]any) *Logger {
 	ll.lv = l.lv
 	ll.logs = l.logs
 	ll.h = l.Handler().New(l.logs.detail, l.Level(), map2Slice(l.logs.printer, attrs))
+	ll.isFree = false
 	return ll
 }
 
@@ -115,4 +117,9 @@ func (l *Logger) asWriter() io.Writer {
 func (l *Logger) Handler() Handler { return l.h }
 
 // 仅用于 [AttrLogs] 对象中的生成的对象
-func (l *Logger) free() { loggerPool.Put(l) }
+func (l *Logger) free() {
+	if !l.isFree {
+		l.isFree = true
+		loggerPool.Put(l)
+	}
+}

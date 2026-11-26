@@ -22,6 +22,7 @@ var buffersPool = &sync.Pool{New: func() any {
 type Buffer struct {
 	data   []byte
 	detail bool
+	isFree bool
 }
 
 type AppendFunc = func(*Buffer)
@@ -32,6 +33,7 @@ type AppendFunc = func(*Buffer)
 func NewBuffer(detail bool) *Buffer { return buffersPool.Get().(*Buffer).Reset(detail) }
 
 func (w *Buffer) Reset(detail bool) *Buffer {
+	w.isFree = false
 	w.data = w.data[:0]
 	w.detail = detail
 	return w
@@ -114,7 +116,8 @@ func (w *Buffer) Len() int { return len(w.data) }
 
 func (w *Buffer) Free() {
 	const buffersPoolMaxSize = 1 << 10
-	if cap(w.data) < buffersPoolMaxSize {
+	if !w.isFree && cap(w.data) < buffersPoolMaxSize {
+		w.isFree = true
 		buffersPool.Put(w)
 	}
 }

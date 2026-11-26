@@ -53,8 +53,9 @@ type (
 	}
 
 	textHandler struct {
+		// textHandler 会被创建多个，所有实例的 w 共享一个 mux，所以 mux 和 w 一样是指针。
 		w   io.Writer
-		mux sync.Mutex
+		mux *sync.Mutex
 
 		attrs  []byte // 预编译的属性值
 		level  []byte // 预处理的 level 内容
@@ -63,7 +64,7 @@ type (
 
 	jsonHandler struct {
 		w   io.Writer
-		mux sync.Mutex
+		mux *sync.Mutex
 
 		attrs  []byte // 预编译的属性值
 		level  []byte // 预处理的 level 内容
@@ -90,7 +91,7 @@ type (
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewTextHandler(w ...io.Writer) Handler {
-	return &textHandler{w: writers.New(w...)}
+	return &textHandler{w: writers.New(w...), mux: &sync.Mutex{}}
 }
 
 func (h *textHandler) Handle(e *Record) {
@@ -126,8 +127,7 @@ func (h *textHandler) handle(e *Record) error {
 
 	h.mux.Lock()
 	defer h.mux.Unlock()
-	// 必须要在 Buffer 回收之前将内容写入 h.w
-	// 一次性写入，性能更好一些。
+	// 必须要在 Buffer 回收之前将内容写入 h.w。一次性写入，性能更好一些。
 	_, err := h.w.Write(b.Bytes())
 	return err
 }
@@ -141,7 +141,8 @@ func (h *textHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	data = append(data, h.attrs...)
 
 	return &textHandler{
-		w: h.w,
+		w:   h.w,
+		mux: h.mux,
 
 		attrs:  append(data, b.Bytes()...),
 		level:  []byte("[" + lv.String() + "]"),
@@ -189,7 +190,7 @@ func (h *textHandler) buildAttrs(b *Buffer, attrs []Attr) {
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewJSONHandler(w ...io.Writer) Handler {
-	return &jsonHandler{w: writers.New(w...)}
+	return &jsonHandler{w: writers.New(w...), mux: &sync.Mutex{}}
 }
 
 func (h *jsonHandler) Handle(e *Record) {
@@ -224,7 +225,7 @@ func (h *jsonHandler) Handle(e *Record) {
 		b.AppendBytes(']')
 	}
 
-	b.AppendBytes('}')
+	b.AppendString("}\n") // 添加一个换行符，符合 [Handler.Handle] 的要求
 
 	h.mux.Lock()
 	defer h.mux.Unlock()
@@ -245,7 +246,8 @@ func (h *jsonHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	}
 
 	return &jsonHandler{
-		w: h.w,
+		w:   h.w,
+		mux: h.mux,
 
 		attrs:  append(data, b.Bytes()...),
 		level:  []byte(`"level":"` + lv.String() + `",`),
@@ -261,8 +263,9 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 		b.AppendString(`{"`).AppendString(p.K).AppendString(`":`)
 
 		switch v := p.V.(type) {
-		case string:
-			b.AppendBytes('"').AppendString(v).AppendBytes('"')
+		// 字符串中可能包含引号，所以不能简单的使用 AppendString
+		//case string:
+		//b.AppendBytes('"').AppendString(v).AppendBytes('"')
 		case int:
 			b.AppendInt(int64(v), 10)
 		case int64:
@@ -320,7 +323,7 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 		}
 	}
 
-	return &termHandler{w: w, foreColors: cs}
+	return &termHandler{w: w, foreColors: cs, mux: &sync.Mutex{}}
 }
 
 func (h *termHandler) Handle(e *Record) {
@@ -341,6 +344,7 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 
 	return &termHandler{
 		w:      h.w,
+		mux:    h.mux,
 		attrs:  append(data, b.Bytes()...),
 		level:  []byte(l),
 		detail: detail,

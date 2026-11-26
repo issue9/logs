@@ -5,6 +5,7 @@
 package writers
 
 import (
+	"net"
 	"net/smtp"
 	"strings"
 
@@ -72,7 +73,10 @@ func (s *SMTP) init() {
 	s.headerLen = s.cache.Len()
 
 	// 去掉端口部分
-	h := strings.Split(s.host, ":")[0]
+	h, _, err := net.SplitHostPort(s.host)
+	if err != nil {
+		panic(err)
+	}
 	s.auth = smtp.PlainAuth("", s.username, s.password, h)
 }
 

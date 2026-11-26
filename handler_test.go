@@ -103,7 +103,7 @@ func TestJSONFormat(t *testing.T) {
 	e.AppendCreated = func(b *Buffer) { b.AppendTime(now, l.createdFormat) }
 	e.with("m1", marshalObject("m1"))
 	e.Output(l.WARN())
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`)
+	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
@@ -112,7 +112,7 @@ func TestJSONFormat(t *testing.T) {
 	e.AppendCreated = func(b *Buffer) { b.AppendTime(now, l.createdFormat) }
 	e.with("m1", marshalObject("m1"))
 	e.Output(l.WARN())
-	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`).
+	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`+"\n").
 		Equal(b1.String(), b2.String())
 
 	// error
@@ -123,7 +123,7 @@ func TestJSONFormat(t *testing.T) {
 	e.AppendCreated = func(b *Buffer) { b.AppendTime(now, l.createdFormat) }
 	e.with("m1", marshalObject("m1")).with("m2", marshalErrObject("m2"))
 	e.Output(l.WARN())
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json: cannot marshal from Go logs.marshalErrObject: marshal json error)"}]}`)
+	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json: cannot marshal from Go logs.marshalErrObject: marshal json error)"}]}`+"\n")
 
 	// Handler.New
 
@@ -133,13 +133,13 @@ func TestJSONFormat(t *testing.T) {
 	e = newRecord(a, l)
 	h = h.New(l.detail, LevelWarn, []Attr{{K: "attr1", V: 3.5}})
 	h.Handle(e)
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"k1":"v1"},{"k2":"v2"}]}`)
+	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"k1":"v1"},{"k2":"v2"}]}`+"\n")
 
 	// Handler.New().New()
 	buf.Reset()
 	e = newRecord(a, l)
 	h.New(l.detail, LevelWarn, []Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"a1":5},{"a2":8},{"k1":"v1"},{"k2":"v2"}]}`)
+	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"a1":5},{"a2":8},{"k1":"v1"},{"k2":"v2"}]}`+"\n")
 }
 
 func TestTermHandler(t *testing.T) {
@@ -201,7 +201,7 @@ func TestDispatchHandler(t *testing.T) {
 	l.WARN().Printf("warnf test")
 	l.INFO().Print("info test")
 
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test"}`).
+	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test"}`+"\n").
 		Equal(textBuf.String(), "[INFO] info test\n")
 }
 
@@ -215,7 +215,7 @@ func TestMergeHandler(t *testing.T) {
 	l := New(w)
 	l.WARN().Printf("warnf test")
 
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test"}`).
+	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test"}`+"\n").
 		Equal(textBuf.String(), "[WARN] warnf test\n")
 
 	// Handler.New()
@@ -227,7 +227,7 @@ func TestMergeHandler(t *testing.T) {
 	l = New(w)
 	l.WARN().Printf("warnf test")
 
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"}]}`).
+	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"}]}`+"\n").
 		Equal(textBuf.String(), "[WARN] warnf test a1=v1\n")
 
 	// Handler.New().New()
@@ -239,6 +239,6 @@ func TestMergeHandler(t *testing.T) {
 	l = New(w)
 	l.WARN().Printf("warnf test")
 
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"},{"a2":3}]}`).
+	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"},{"a2":3}]}`+"\n").
 		Equal(textBuf.String(), "[WARN] warnf test a1=v1 a2=3\n")
 }

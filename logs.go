@@ -46,13 +46,17 @@ type Marshaler interface {
 
 func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 	pairs := make([]Attr, 0, len(attrs))
+	keys := slices.Collect(maps.Keys(attrs))
+	slices.Sort(keys)
 
 	if p == nil {
-		for k, v := range attrs {
+		for _, k := range keys {
+			v := attrs[k]
 			pairs = append(pairs, Attr{K: k, V: v})
 		}
 	} else {
-		for k, v := range attrs {
+		for _, k := range keys {
+			v := attrs[k]
 			if ls, ok := v.(localeutil.Stringer); ok {
 				v = ls.LocaleString(p)
 			}
@@ -120,7 +124,13 @@ func (logs *Logs) ERROR() *Logger { return logs.Logger(LevelError) }
 func (logs *Logs) FATAL() *Logger { return logs.Logger(LevelFatal) }
 
 // Logger 返回指定级别的日志对象
-func (logs *Logs) Logger(lv Level) *Logger { return logs.loggers[lv] }
+func (logs *Logs) Logger(lv Level) *Logger {
+	if !IsValidLevel(lv) {
+		panic("无效的参数 lv")
+	}
+
+	return logs.loggers[lv]
+}
 
 // New 声明一组带有 attrs 属性的日志
 func (logs *Logs) New(attrs map[string]any) *AttrLogs {
@@ -163,7 +173,11 @@ func (logs *AttrLogs) AppendAttrs(attrs map[string]any) {
 		}
 	}
 
-	maps.Copy(logs.attrs, attrs)
+	if logs.attrs == nil {
+		logs.attrs = attrs
+	} else {
+		maps.Copy(logs.attrs, attrs)
+	}
 }
 
 func (logs *AttrLogs) NewRecord() *Record { return logs.logs.NewRecord() }
@@ -175,13 +189,13 @@ func (logs *AttrLogs) NewRecord() *Record { return logs.logs.NewRecord() }
 //
 // NOTE: 此操作会让 logs 不再可用。
 func FreeAttrLogs(logs *AttrLogs) {
-	for _, l := range logs.loggers {
-		if l != nil {
-			l.free()
-		}
-	}
-
 	if !logs.isFree {
+		for _, l := range logs.loggers {
+			if l != nil {
+				l.free()
+			}
+		}
+
 		logs.isFree = true
 		attrLogsPool.Put(logs)
 	}

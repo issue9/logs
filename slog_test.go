@@ -27,5 +27,5 @@ func TestLogs_WithStd(t *testing.T) {
 
 	l3 := l2.WithGroup("g1")
 	l3.Warn("group")
-	a.Contains(buf.String(), "g1.attr1=val1")
+	a.Contains(buf.String(), "group g1.attr1=val1")
 }

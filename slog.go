@@ -12,10 +12,12 @@ import (
 )
 
 var slog2Logs = map[slog.Level]Level{
-	slog.LevelInfo:  LevelInfo,
-	slog.LevelDebug: LevelDebug,
-	slog.LevelWarn:  LevelWarn,
-	slog.LevelError: LevelError,
+	slog.LevelInfo:      LevelInfo,
+	slog.LevelInfo + 1:  LevelTrace,
+	slog.LevelDebug:     LevelDebug,
+	slog.LevelWarn:      LevelWarn,
+	slog.LevelError:     LevelError,
+	slog.LevelError + 1: LevelFatal,
 }
 
 type slogHandler struct {
@@ -35,7 +37,9 @@ func (h *slogHandler) Enabled(ctx context.Context, lv slog.Level) bool {
 
 func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	rr := h.l.NewRecord()
-	rr.AppendCreated = func(b *Buffer) { b.AppendTime(r.Time, h.l.createdFormat) }
+	if h.l.createdFormat != "" {
+		rr.AppendCreated = func(b *Buffer) { b.AppendTime(r.Time, h.l.createdFormat) }
+	}
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {

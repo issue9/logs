@@ -109,16 +109,16 @@ func (h *textHandler) handle(e *Record) error {
 
 	var indent byte = ' '
 	if e.AppendCreated != nil {
-		b.AppendBytes(' ').AppendFunc(e.AppendCreated)
+		b.AppendBytes(' ').ApplyFunc(e.AppendCreated)
 		indent = '\t'
 	}
 
 	if e.AppendLocation != nil {
-		b.AppendBytes(' ').AppendFunc(e.AppendLocation)
+		b.AppendBytes(' ').ApplyFunc(e.AppendLocation)
 		indent = '\t'
 	}
 
-	b.AppendBytes(indent).AppendFunc(e.AppendMessage)
+	b.AppendBytes(indent).ApplyFunc(e.AppendMessage)
 
 	b.AppendBytes(h.attrs...)
 
@@ -202,30 +202,36 @@ func (h *jsonHandler) Handle(e *Record) {
 
 	b.AppendBytes(h.level...)
 
-	b.AppendString(`"message":`).AppendFunc(func(b *Buffer) {
-		buf := NewBuffer(b.Detail())
-		e.AppendMessage(buf)
-		b.data, _ = jsontext.AppendQuote(b.data, buf.data)
-		buf.Free()
+	b.AppendString(`"message":`)
+
+	tmp := NewBuffer(b.Detail())
+	e.AppendMessage(tmp)
+	b.Modify(func(data []byte) []byte {
+		data, _ = jsontext.AppendQuote(data, tmp.data)
+		return data
 	})
 
 	if e.AppendCreated != nil {
-		b.AppendString(`,"created":`).AppendFunc(func(b *Buffer) {
-			buf := NewBuffer(b.Detail())
-			e.AppendCreated(buf)
-			b.data, _ = jsontext.AppendQuote(b.data, buf.data)
-			buf.Free()
+		b.AppendString(`,"created":`)
+		tmp.Reset(b.Detail())
+		e.AppendCreated(tmp)
+		b.Modify(func(data []byte) []byte {
+			data, _ = jsontext.AppendQuote(data, tmp.data)
+			return data
 		})
 	}
 
 	if e.AppendLocation != nil {
-		b.AppendString(`,"path":`).AppendFunc(func(b *Buffer) {
-			buf := NewBuffer(b.Detail())
-			e.AppendLocation(buf)
-			b.data, _ = jsontext.AppendQuote(b.data, buf.data)
-			buf.Free()
+		b.AppendString(`,"path":`)
+		tmp.Reset(b.Detail())
+		e.AppendLocation(tmp)
+		b.Modify(func(data []byte) []byte {
+			data, _ = jsontext.AppendQuote(data, tmp.data)
+			return data
 		})
 	}
+
+	tmp.Free()
 
 	if len(e.Attrs) > 0 || len(h.attrs) > 0 {
 		b.AppendString(`,"attrs":[`)
@@ -277,14 +283,23 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 			b.AppendBytes(',')
 		}
 		b.AppendString(`{`)
-		b.data, _ = jsontext.AppendQuote(b.data, p.K)
+		b.Modify(func(data []byte) []byte {
+			data, _ = jsontext.AppendQuote(data, p.K)
+			return data
+		})
 		b.AppendString(`:`)
 
 		switch v := p.V.(type) {
 		case string:
-			b.data, _ = jsontext.AppendQuote(b.data, v)
+			b.Modify(func(data []byte) []byte {
+				data, _ = jsontext.AppendQuote(data, v)
+				return data
+			})
 		case error:
-			b.data, _ = jsontext.AppendQuote(b.data, v.Error())
+			b.Modify(func(data []byte) []byte {
+				data, _ = jsontext.AppendQuote(data, v.Error())
+				return data
+			})
 		case int:
 			b.AppendInt(int64(v), 10)
 		case int64:

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -44,10 +44,10 @@ func (w *Buffer) Write(b []byte) (int, error) {
 	return len(b), nil
 }
 
-func (w *Buffer) AppendFunc(f AppendFunc) *Buffer {
-	f(w)
-	return w
-}
+// AppendFunc 应用函数 f
+//
+// Deprecated: 使用 [Buffer.ApplyFunc]。
+func (w *Buffer) AppendFunc(f AppendFunc) *Buffer { return w.ApplyFunc(f) }
 
 func (w *Buffer) AppendString(s string) *Buffer {
 	w.data = append(w.data, s...)
@@ -94,12 +94,20 @@ func (w *Buffer) Appendln(v ...any) *Buffer {
 	return w
 }
 
-func (w *Buffer) AppendBuffer(f func(b *Buffer)) *Buffer {
-	bb := NewBuffer(w.detail)
-	defer bb.Free()
-	f(bb)
+func (w *Buffer) AppendBuffer(b *Buffer) *Buffer { return w.AppendBytes(b.data...) }
 
-	return w.AppendBytes(bb.data...)
+// ApplyFunc 应用函数 f
+//
+// f 函数的参数即为当前实例
+func (w *Buffer) ApplyFunc(f AppendFunc) *Buffer {
+	f(w)
+	return w
+}
+
+// Modify 对内容作出修改
+func (w *Buffer) Modify(f func([]byte) []byte) *Buffer {
+	w.data = f(w.data)
+	return w
 }
 
 func (w *Buffer) Print(v ...any) { w.data = fmt.Append(w.data, v...) }

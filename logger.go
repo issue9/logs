@@ -80,6 +80,12 @@ func (l *Logger) Printf(format string, v ...any) {
 	}
 }
 
+func (l *Logger) Buffer(f BufferFunc) {
+	if l.IsEnable() {
+		l.logs.NewRecord().DepthBuffer(3, f).Output(l)
+	}
+}
+
 // New 根据当前对象派生新的 [Logger]
 //
 // 新对象会继承当前对象的 [Logger.attrs] 同时还拥有参数 attrs。

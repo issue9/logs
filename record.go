@@ -60,18 +60,25 @@ type (
 		// NOTE: 此操作之后，当前对象不再可用！
 		String(s string)
 
-		// 输出一条日志信息
+		// Print 输出一条日志信息
 		//
 		// NOTE: 此操作之后，当前对象不再可用！
 		Print(v ...any)
 
-		// 输出一条日志信息
+		// Printf 输出一条日志信息
 		//
 		// NOTE: 此操作之后，当前对象不再可用！
 		//
 		// NOTE: 不会对内容进行翻译，否则对于字符串类型的枚举类型可能会输出意想不到的内容，
 		// 如果需要翻译内容，可以调用 [Recorder.LocaleString]。
 		Printf(format string, v ...any)
+
+		// Buffer 自定义输出
+		//
+		// 当需要输出一大段自定义的内容时，可以采用此方法。
+		//
+		// NOTE: 此操作之后，当前对象不再可用！
+		Buffer(BufferFunc)
 	}
 
 	// Record 单条日志输出时产生的数据
@@ -83,17 +90,17 @@ type (
 		// AppendCreated 添加字符串类型的日志创建时间
 		//
 		// 可能为空，根据 [Logs.CreatedFormat] 是否为空决定。
-		AppendCreated AppendFunc
+		AppendCreated BufferFunc
 
 		// AppendMessage 向日志中添加字符串类型的日志消息
 		//
 		// 这是每一条日志的主消息，不会为空。
-		AppendMessage AppendFunc
+		AppendMessage BufferFunc
 
 		// AppendLocation 添加字符串类型的日志触发位置信息
 		//
 		// 可能为空，根据 [Logs.HasLocation] 决定。
-		AppendLocation AppendFunc
+		AppendLocation BufferFunc
 
 		// 额外的数据，比如由 [Recorder.With] 添加的数据。
 		Attrs []Attr
@@ -247,11 +254,15 @@ func (e *Record) DepthPrintf(depth int, format string, v ...any) *Record {
 	return e.initLocationCreated(depth)
 }
 
+func (e *Record) DepthBuffer(depth int, f BufferFunc) *Record {
+	e.AppendMessage = f
+	return e.initLocationCreated(depth)
+}
+
 // Output 输出当前记录到日志
 func (e *Record) Output(l *Logger) {
-	const poolMaxAttrs = 100
 	l.Handler().Handle(e)
-	if len(e.Attrs) < poolMaxAttrs {
+	if len(e.Attrs) < 32 {
 		recordPool.Put(e)
 	}
 }
@@ -298,6 +309,11 @@ func (e *withRecorder) Printf(format string, v ...any) {
 	e.free()
 }
 
+func (e *withRecorder) Buffer(f BufferFunc) {
+	e.r.DepthBuffer(3, f)
+	e.free()
+}
+
 func (e *withRecorder) free() { withRecordPool.Put(e) }
 
 func (l *disableRecorder) With(string, any) Recorder { return l }
@@ -311,3 +327,5 @@ func (l *disableRecorder) LocaleString(localeutil.Stringer) {}
 func (l *disableRecorder) Print(...any) {}
 
 func (l *disableRecorder) Printf(string, ...any) {}
+
+func (l *disableRecorder) Buffer(f BufferFunc) {}

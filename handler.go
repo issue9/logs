@@ -109,16 +109,16 @@ func (h *textHandler) handle(e *Record) error {
 
 	var indent byte = ' '
 	if e.AppendCreated != nil {
-		b.AppendBytes(' ').ApplyFunc(e.AppendCreated)
+		b.AppendBytes(' ').AppendFunc(e.AppendCreated)
 		indent = '\t'
 	}
 
 	if e.AppendLocation != nil {
-		b.AppendBytes(' ').ApplyFunc(e.AppendLocation)
+		b.AppendBytes(' ').AppendFunc(e.AppendLocation)
 		indent = '\t'
 	}
 
-	b.AppendBytes(indent).ApplyFunc(e.AppendMessage)
+	b.AppendBytes(indent).AppendFunc(e.AppendMessage)
 
 	b.AppendBytes(h.attrs...)
 

@@ -25,7 +25,13 @@ type Buffer struct {
 	isFree bool
 }
 
-type AppendFunc = func(*Buffer)
+// BufferFunc 定义修改 [Buffer] 的方法
+type BufferFunc = func(*Buffer)
+
+// BufferFunc 定义修改 [Buffer] 的方法
+//
+// Deprecated: 使用 [BufferFunc] 代替
+type AppendFunc = BufferFunc
 
 // NewBuffer 声明 [Buffer] 对象
 //
@@ -43,11 +49,6 @@ func (w *Buffer) Write(b []byte) (int, error) {
 	w.AppendBytes(b...)
 	return len(b), nil
 }
-
-// AppendFunc 应用函数 f
-//
-// Deprecated: 使用 [Buffer.ApplyFunc]。
-func (w *Buffer) AppendFunc(f AppendFunc) *Buffer { return w.ApplyFunc(f) }
 
 func (w *Buffer) AppendString(s string) *Buffer {
 	w.data = append(w.data, s...)
@@ -96,10 +97,10 @@ func (w *Buffer) Appendln(v ...any) *Buffer {
 
 func (w *Buffer) AppendBuffer(b *Buffer) *Buffer { return w.AppendBytes(b.data...) }
 
-// ApplyFunc 应用函数 f
+// AppendFunc 应用函数 f
 //
 // f 函数的参数即为当前实例
-func (w *Buffer) ApplyFunc(f AppendFunc) *Buffer {
+func (w *Buffer) AppendFunc(f BufferFunc) *Buffer {
 	f(w)
 	return w
 }

@@ -31,10 +31,20 @@ func slog2Logs(lv slog.Level) Level {
 	}
 }
 
+// slogAttr 保存通过 [slog.Handler.WithAttrs] 添加的属性。
+//
+// prefix 为添加该属性时的 group 前缀（以 . 结尾或为空），key 不包含前缀，
+// 输出时才与 prefix 拼接，以此保证 group 之前的属性不会被后续的 group 影响。
+type slogAttr struct {
+	prefix string
+	key    string
+	val    slog.Value
+}
+
 type slogHandler struct {
 	l      *Logs
-	attrs  []slog.Attr
-	prefix string // groups 组成
+	attrs  []slogAttr
+	prefix string // groups 组成，以 . 结尾
 }
 
 // SLogHandler 将 logs 转换为 [slog.Handler] 接口
@@ -54,10 +64,10 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
-		rr.with(attr.Key, attr.Value.Any())
+		appendSlogAttr(rr, attr.prefix, attr.key, attr.val)
 	}
 	r.Attrs(func(attr slog.Attr) bool {
-		rr.with(h.prefix+attr.Key, attr.Value.Any())
+		appendSlogAttr(rr, h.prefix, attr.Key, attr.Value)
 		return true
 	})
 
@@ -73,14 +83,38 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	return nil
 }
 
+// appendSlogAttr 将 key/val 作为属性添加到 r。
+//
+// prefix 为 group 前缀，以 . 结尾或为空；如果 val 是 group，
+// 则 key 会作为子属性的前缀继续递归展开。
+func appendSlogAttr(r *Record, prefix, key string, val slog.Value) {
+	val = val.Resolve()
+
+	if val.Kind() == slog.KindGroup {
+		if key != "" {
+			prefix += key + "."
+		}
+		for _, attr := range val.Group() {
+			appendSlogAttr(r, prefix, attr.Key, attr.Value)
+		}
+		return
+	}
+
+	if key == "" { // slog 规范：无名称且非 group 的属性应被忽略
+		return
+	}
+	r.with(prefix+key, val.Any())
+}
+
 func (h *slogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	a := make([]slog.Attr, 0, len(h.attrs)+len(attrs))
+	if len(attrs) == 0 {
+		return h
+	}
+
+	a := make([]slogAttr, 0, len(h.attrs)+len(attrs))
 	a = append(a, h.attrs...)
 	for _, attr := range attrs {
-		if h.prefix != "" {
-			attr.Key = h.prefix + attr.Key
-		}
-		a = append(a, attr)
+		a = append(a, slogAttr{prefix: h.prefix, key: attr.Key, val: attr.Value})
 	}
 
 	return &slogHandler{

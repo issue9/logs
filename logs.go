@@ -110,6 +110,10 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 
 // IsEnable 指定级别日志是否会真实被启用
 func (logs *Logs) IsEnable(l Level) bool {
+	if !IsValidLevel(l) {
+		return false
+	}
+
 	v := uint8(1) << l
 	return logs.levels&v == v
 }

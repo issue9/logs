@@ -39,3 +39,12 @@ func TestNew(t *testing.T) {
 		a.Equal(len(files), int64(loop*len("1024\n"))/w.(*rotate).size)
 	})
 }
+
+func TestNewWithFileAsDir(t *testing.T) {
+	a := assert.New(t, false)
+	path := t.TempDir() + "/not-a-directory"
+	a.NotError(os.WriteFile(path, []byte("test"), os.ModePerm))
+
+	w, err := New("01-02-%i", path, 100)
+	a.Nil(w).ErrorString(err, "日志目录不是目录")
+}

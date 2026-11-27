@@ -283,6 +283,8 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 		switch v := p.V.(type) {
 		case string:
 			b.data, _ = jsontext.AppendQuote(b.data, v)
+		case error:
+			b.data, _ = jsontext.AppendQuote(b.data, v.Error())
 		case int:
 			b.AppendInt(int64(v), 10)
 		case int64:

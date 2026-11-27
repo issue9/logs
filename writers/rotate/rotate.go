@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -45,20 +45,24 @@ func New(format, dir string, size int64) (io.WriteCloser, error) {
 	}
 
 	stat, err := os.Stat(dir)
-	if (err != nil && !os.IsExist(err)) || (stat != nil && !stat.IsDir()) {
-		if !errors.Is(err, os.ErrNotExist) {
-			return nil, err
+	if err == nil {
+		if !stat.IsDir() {
+			return nil, errors.New("日志目录不是目录")
 		}
-
+	} else if errors.Is(err, os.ErrNotExist) {
 		// 尝试创建目录
 		if err := os.MkdirAll(dir, os.ModePerm); err != nil {
 			return nil, err
 		}
-
-		// 创建目录成功，重新获取状态
-		if _, err = os.Stat(dir); err != nil {
+		stat, err = os.Stat(dir)
+		if err != nil {
 			return nil, err
 		}
+		if !stat.IsDir() {
+			return nil, errors.New("日志目录不是目录")
+		}
+	} else {
+		return nil, err
 	}
 
 	p, s, err := cutString(format)

@@ -64,7 +64,9 @@ func ParseLevel(s string) (Level, error) {
 func levels2Uint8(levels []Level) uint8 {
 	var ret uint8
 	for _, l := range levels {
-		ret |= 1 << l
+		if IsValidLevel(l) {
+			ret |= 1 << l
+		}
 	}
 	return ret
 }

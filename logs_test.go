@@ -129,3 +129,15 @@ func TestLogs_IsEnable(t *testing.T) {
 		Contains(buf.String(), "k2=v2").
 		Contains(buf.String(), "err")
 }
+
+func TestLogs_EnableInvalid(t *testing.T) {
+	a := assert.New(t, false)
+	l := New(NewTextHandler(new(bytes.Buffer)))
+
+	// 非法级别应被忽略，且不会 panic
+	l.Enable(Level(-1), Level(8), LevelInfo)
+	a.True(l.IsEnable(LevelInfo)).
+		False(l.IsEnable(Level(-1))).
+		False(l.IsEnable(Level(8))).
+		False(l.IsEnable(Level(100)))
+}

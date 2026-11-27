@@ -125,6 +125,16 @@ func TestJSONFormat(t *testing.T) {
 	e.Output(l.WARN())
 	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json: cannot marshal from Go logs.marshalErrObject: marshal json error)"}]}`+"\n")
 
+	// error 类型的属性输出其 Error()
+
+	buf.Reset()
+	l = New(NewJSONHandler(buf), WithCreated(layout), WithLocation(true))
+	e = newRecord(a, l)
+	e.AppendCreated = func(b *Buffer) { b.AppendTime(now, l.createdFormat) }
+	e.with("e1", errors.New("boom"))
+	e.Output(l.WARN())
+	a.Contains(buf.String(), `"e1":"boom"`).NotContains(buf.String(), "Err(")
+
 	// Handler.New
 
 	buf.Reset()

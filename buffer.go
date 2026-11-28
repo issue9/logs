@@ -28,11 +28,6 @@ type Buffer struct {
 // BufferFunc 定义修改 [Buffer] 的方法
 type BufferFunc = func(*Buffer)
 
-// BufferFunc 定义修改 [Buffer] 的方法
-//
-// Deprecated: 使用 [BufferFunc] 代替
-type AppendFunc = BufferFunc
-
 // NewBuffer 声明 [Buffer] 对象
 //
 // detail 是否打印错误信息的调用堆栈；

@@ -109,21 +109,21 @@ func TestLogs_IsEnable(t *testing.T) {
 	a.NotNil(l)
 	l.Enable(LevelWarn, LevelError)
 
-	a.NotEqual(l.WARN(), disabledRecorder)
+	a.NotEqual(l.WARN(), disabledOutput)
 
 	a.False(l.FATAL().IsEnable())
 
 	// enable=false，disabledLogger.With
 	buf.Reset()
 	inst := l.FATAL()
-	a.Equal(inst.With("k1", "v1").With("k2", "v2"), disabledRecorder)
+	a.Equal(inst.With("k1", "v1").With("k2", "v2"), disabledOutput)
 	inst.With("k2", "v2").Error(errors.New("err"))
 	a.Zero(buf.Len())
 
 	// 运行过程中调整了 Level 的值
 	l.Enable(LevelFatal)
 	inst = l.FATAL()
-	a.NotEqual(inst.With("k1", "v1"), disabledRecorder) // k1=v1 并未保存
+	a.NotEqual(inst.With("k1", "v1"), disabledOutput) // k1=v1 并未保存
 	inst.With("k2", "v2").Error(errors.New("err"))
 	a.NotContains(buf.String(), "k1=v1").
 		Contains(buf.String(), "k2=v2").

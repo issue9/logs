@@ -12,6 +12,12 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
+var (
+	_ Output = &withOutput{}
+	_ Output = &disableOutput{}
+	_ Output = &Logger{}
+)
+
 func TestLogger_location(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
@@ -19,11 +25,11 @@ func TestLogger_location(t *testing.T) {
 	a.NotNil(l)
 	l.Enable(LevelError)
 
-	// withRecorder
+	// withOutput
 	l.ERROR().With("k1", "v1").
 		Printf("Record.Printf") // 位置记录此行
 	val := buf.String()
-	a.Contains(val, "logger_test.go:24").
+	a.Contains(val, "output_test.go:30").
 		Contains(val, "k1=v1").
 		Contains(val, "Record.Printf")
 
@@ -31,21 +37,21 @@ func TestLogger_location(t *testing.T) {
 	buf.Reset()
 	l.ERROR().Printf("Logs.%s", "Errorf")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:32").
+	a.Contains(val, "output_test.go:38").
 		Contains(val, "Logs.Errorf")
 
 	// Logger
 	buf.Reset()
 	l.ERROR().Print("logger.Print")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:39").
+	a.Contains(val, "output_test.go:45").
 		Contains(val, "logger.Print")
 
 	buf.Reset()
 	l.SetLocation(false)
 	l.ERROR().Printf("caller=false")
 	val = buf.String()
-	a.NotContains(val, "logger_test.go").
+	a.NotContains(val, "output_test.go").
 		Contains(val, "caller=false")
 }
 
@@ -79,7 +85,7 @@ func TestLogger_New(t *testing.T) {
 	a.Contains(buf.String(), "err1").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
-		Contains(buf.String(), "logger_test.go:78")
+		Contains(buf.String(), "output_test.go:84")
 
 	buf.Reset()
 	err.With("k2", "v2").Printf("err2")
@@ -111,7 +117,7 @@ func TestLogger_New(t *testing.T) {
 	r := err.With("k", "v")
 	a.False(l.ERROR().IsEnable()).
 		False(err.IsEnable()).
-		Equal(r, disabledRecorder).
+		Equal(r, disabledOutput).
 		Empty(buf.String())
 }
 
@@ -146,7 +152,7 @@ func TestLogger_LogLogger(t *testing.T) {
 
 	info := l.INFO().LogLogger()
 	info.Print("abc")
-	a.Contains(buf.String(), "logger_test.go:148") // 行数是否正确
+	a.Contains(buf.String(), "output_test.go:154") // 行数是否正确
 
 	// Enable 未设置 LevelWarn
 	buf.Reset()

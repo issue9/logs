@@ -70,7 +70,7 @@ func benchHandler(h Handler, b *testing.B) {
 	})
 }
 
-func BenchmarkWithRecorder(b *testing.B) {
+func BenchmarkWithOutput(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
@@ -109,7 +109,7 @@ func BenchmarkWithRecorder(b *testing.B) {
 	})
 }
 
-func BenchmarkLogs_disableRecorder(b *testing.B) {
+func BenchmarkLogs_disableOutput(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
 	w := NewTextHandler(buf)

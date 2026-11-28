@@ -38,7 +38,7 @@ type AttrLogs struct {
 
 // Marshaler 定义了序列化日志属性的方法
 //
-// [Recorder.With] 的 val 如果实现了该接口，
+// [Output.With] 的 val 如果实现了该接口，
 // 那么在传递进去之后会调用该接口转换成字符串之后保存。
 type Marshaler interface {
 	MarshalLog() string

@@ -19,12 +19,6 @@ import (
 	"golang.org/x/xerrors"
 )
 
-var (
-	_ Recorder = &withRecorder{}
-	_ Recorder = &disableRecorder{}
-	_ Recorder = &Logger{}
-)
-
 type err struct {
 	err error
 }
@@ -51,7 +45,7 @@ func TestRecord_location(t *testing.T) {
 	b := NewBuffer(false)
 	defer b.Free()
 	e.AppendLocation(b)
-	a.True(strings.HasSuffix(string(b.data), "record_test.go:50"), string(b.data))
+	a.True(strings.HasSuffix(string(b.data), "record_test.go:44"), string(b.data))
 }
 
 func TestRecord_Error(t *testing.T) {
@@ -63,7 +57,7 @@ func TestRecord_Error(t *testing.T) {
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
-		a.True(strings.Contains(buf.String(), "record_test.go:65"), buf.String())
+		a.True(strings.Contains(buf.String(), "record_test.go:59"), buf.String())
 	})
 
 	err2 := &err{err: err1}

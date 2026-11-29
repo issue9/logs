@@ -13,7 +13,7 @@ import (
 	"github.com/issue9/localeutil"
 )
 
-func BenchmarkLogsIsEnabled(b *testing.B) {
+func BenchmarkLogs_IsEnabled(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
@@ -36,41 +36,43 @@ func BenchmarkLogsIsEnabled(b *testing.B) {
 	})
 }
 
-func BenchmarkTextHandler(b *testing.B) {
-	benchHandler(NewTextHandler(new(bytes.Buffer)), b)
-}
+func BenchmarkTextHandler(b *testing.B) { benchHandler(NewTextHandler(new(bytes.Buffer)), b) }
 
-func BenchmarkJSONHandler(b *testing.B) {
-	benchHandler(NewJSONHandler(new(bytes.Buffer)), b)
-}
+func BenchmarkJSONHandler(b *testing.B) { benchHandler(NewJSONHandler(new(bytes.Buffer)), b) }
 
-func BenchmarkTermHandler(b *testing.B) {
-	benchHandler(NewTermHandler(new(bytes.Buffer), nil), b)
-}
+func BenchmarkTermHandler(b *testing.B) { benchHandler(NewTermHandler(new(bytes.Buffer), nil), b) }
 
 func benchHandler(h Handler, b *testing.B) {
-	b.Run("default", func(b *testing.B) {
-		l := New(h)
-		e := l.ERROR().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang"))
+	l := New(h)
+	l.Enable(LevelError)
+	err := l.ERROR()
 
+	b.Run("default", func(b *testing.B) {
 		b.ReportAllocs()
-		for i := 0; i < b.N; i++ {
+		for b.Loop() {
+			err.String("err")
+		}
+	})
+
+	b.Run("record.with", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			e := err.NewRecord().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang"))
 			e.String("err")
 		}
 	})
 
-	b.Run("withAttr", func(b *testing.B) {
-		l := New(h)
-		err := l.ERROR().New(map[string]any{"k1": "v1", "k2": 2, "k3": localeutil.Phrase("lang")})
-
+	b.Run("logger.New", func(b *testing.B) {
 		b.ReportAllocs()
-		for i := 0; i < b.N; i++ {
-			err.String("err")
+		for b.Loop() {
+			e := err.New(map[string]any{"k1": "v1", "k2": 2, "k3": localeutil.Phrase("lang")})
+			e.String("err")
+			e.free()
 		}
 	})
 }
 
-func BenchmarkWithOutput(b *testing.B) {
+func BenchmarkLogger_NewRecord(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
@@ -83,45 +85,38 @@ func BenchmarkWithOutput(b *testing.B) {
 	b.Run("print", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			err.With("k1", "v1").Print(e)
+			err.NewRecord().With("k1", "v1").Print(e)
 		}
 	})
 
 	b.Run("printf", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			err.With("k1", "v1").Printf("%v", e)
+			err.NewRecord().With("k1", "v1").Printf("%v", e)
 		}
 	})
 
 	b.Run("error", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			err.With("k1", "v1").Error(e)
+			err.NewRecord().With("k1", "v1").Error(e)
 		}
 	})
 
 	b.Run("string", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			err.With("k1", "v1").String("err")
+			err.NewRecord().With("k1", "v1").String("err")
 		}
 	})
-}
 
-func BenchmarkLogs_disableOutput(b *testing.B) {
-	a := assert.New(b, false)
-	buf := new(bytes.Buffer)
-	w := NewTextHandler(buf)
-	l := New(w)
-	a.NotNil(l)
-	l.Enable(LevelInfo)
-
-	err := l.ERROR()
-	b.ReportAllocs()
-	for b.Loop() {
-		err.With("k1", "v1").Printf("p1")
-	}
+	b.Run("disabled", func(b *testing.B) {
+		info := l.INFO()
+		b.ReportAllocs()
+		for b.Loop() {
+			info.NewRecord().With("k1", "v1").String("err")
+		}
+	})
 }
 
 func BenchmarkLogger_LogLogger(b *testing.B) {
@@ -130,24 +125,20 @@ func BenchmarkLogger_LogLogger(b *testing.B) {
 	l := New(NewTextHandler(buf))
 	a.NotNil(l)
 	l.Enable(LevelError)
-	err := l.ERROR()
 
-	b.ReportAllocs()
-	for b.Loop() {
-		err.LogLogger().Printf("std log")
-	}
-}
+	b.Run("enable", func(b *testing.B) {
+		b.ReportAllocs()
+		err := l.ERROR()
+		for b.Loop() {
+			err.LogLogger().Printf("std log")
+		}
+	})
 
-func BenchmarkLogs_LogLogger_withDisable(b *testing.B) {
-	a := assert.New(b, false)
-	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
-	a.NotNil(l)
-	l.Enable(LevelInfo)
-	err := l.ERROR()
-
-	b.ReportAllocs()
-	for b.Loop() {
-		err.LogLogger().Printf("std log")
-	}
+	b.Run("disable", func(b *testing.B) {
+		info := l.INFO()
+		b.ReportAllocs()
+		for b.Loop() {
+			info.LogLogger().Printf("std log")
+		}
+	})
 }

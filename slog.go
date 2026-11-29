@@ -57,17 +57,19 @@ func (h *slogHandler) Enabled(ctx context.Context, lv slog.Level) bool {
 }
 
 func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
-	rr := h.l.NewRecord()
+	l := h.l.Logger(slog2Logs(r.Level))
+
+	rr := l.NewRecord()
 	if h.l.createdFormat != "" {
 		rr.AppendCreated = func(b *Buffer) { b.AppendTime(r.Time, h.l.createdFormat) }
 	}
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
-		appendSlogAttr(rr, attr.prefix, attr.key, attr.val)
+		appendSlogAttr(l, rr, attr.prefix, attr.key, attr.val)
 	}
 	r.Attrs(func(attr slog.Attr) bool {
-		appendSlogAttr(rr, h.prefix, attr.Key, attr.Value)
+		appendSlogAttr(l, rr, h.prefix, attr.Key, attr.Value)
 		return true
 	})
 
@@ -78,7 +80,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 		}
 	}
 
-	rr.Output(h.l.Logger(slog2Logs(r.Level)))
+	rr.output()
 
 	return nil
 }
@@ -87,7 +89,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 //
 // prefix 为 group 前缀，以 . 结尾或为空；如果 val 是 group，
 // 则 key 会作为子属性的前缀继续递归展开。
-func appendSlogAttr(r *Record, prefix, key string, val slog.Value) {
+func appendSlogAttr(l *Logger, r *Record, prefix, key string, val slog.Value) {
 	val = val.Resolve()
 
 	if val.Kind() == slog.KindGroup {
@@ -95,7 +97,7 @@ func appendSlogAttr(r *Record, prefix, key string, val slog.Value) {
 			prefix += key + "."
 		}
 		for _, attr := range val.Group() {
-			appendSlogAttr(r, prefix, attr.Key, attr.Value)
+			appendSlogAttr(l, r, prefix, attr.Key, attr.Value)
 		}
 		return
 	}
@@ -103,7 +105,7 @@ func appendSlogAttr(r *Record, prefix, key string, val slog.Value) {
 	if key == "" { // slog 规范：无名称且非 group 的属性应被忽略
 		return
 	}
-	r.with(prefix+key, val.Any())
+	r.With(prefix+key, val.Any())
 }
 
 func (h *slogHandler) WithAttrs(attrs []slog.Attr) slog.Handler {

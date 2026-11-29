@@ -1,0 +1,193 @@
+// SPDX-FileCopyrightText: 2014-2026 caixw
+//
+// SPDX-License-Identifier: MIT
+
+package logs
+
+import (
+	"io"
+	"log"
+	"sync"
+
+	"github.com/issue9/localeutil"
+
+	"github.com/issue9/logs/v7/writers"
+)
+
+var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}
+
+// Logger 日志输出对象
+type Logger struct {
+	lv   Level
+	logs *Logs
+	h    Handler
+}
+
+// IsEnable 当前日志是否会真实输出内容
+func (l *Logger) IsEnable() bool { return l.logs.IsEnable(l.Level()) }
+
+// Level 当前日志的类别
+func (l *Logger) Level() Level { return l.lv }
+
+// AppendAttrs 添加新属性
+//
+// 不会影响之前调用 [Logger.New] 生成的对象。
+func (l *Logger) AppendAttrs(attrs map[string]any) {
+	l.h = l.h.New(l.logs.detail, l.Level(), map2Slice(l.logs.printer, attrs))
+}
+
+// Error 将一条错误信息作为一条日志输出
+//
+// 这是 Print 的特化版本，在已知类型为 error 时，采用此方法会比 Print(err) 有更好的性能。
+//
+// 如果 err 实现了 [xerrors.FormatError] 接口，同时也会打印调用信息。
+func (l *Logger) Error(err error) {
+	if l.IsEnable() {
+		l.NewRecord().DepthError(1, err)
+	}
+}
+
+// DepthError 输出 error 类型的内容到日志
+//
+// depth 表示调用，0 表示调用此方法的位置；
+//
+// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+func (l *Logger) DepthError(depth int, err error) {
+	if l.IsEnable() {
+		l.NewRecord().DepthError(depth+1, err)
+	}
+}
+
+// String 将字符串作为一条日志输出
+//
+// 这是 Print 的特化版本，在已知类型为字符串时，采用此方法会比 Print(s) 有更好的性能。
+func (l *Logger) String(s string) {
+	if l.IsEnable() {
+		l.NewRecord().DepthString(1, s)
+	}
+}
+
+// DepthString 输出字符串类型的内容到日志
+//
+// depth 表示调用，0 表示调用此方法的位置；
+//
+// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+func (l *Logger) DepthString(depth int, s string) {
+	if l.IsEnable() {
+		l.NewRecord().DepthString(depth+1, s)
+	}
+}
+
+// LocaleString 输出一条本地化的信息
+//
+// 这是 Print 的特化版本，在已知类型为 [localeutil.Stringer] 时，采用此方法会比 Print(s) 有更好的性能。
+func (l *Logger) LocaleString(s localeutil.Stringer) {
+	if l.IsEnable() {
+		l.NewRecord().DepthLocaleString(1, s)
+	}
+}
+
+// DepthLocaleString 输出 [localeutil.Stringer]  类型的内容到日志
+//
+// depth 表示调用，0 表示调用此方法的位置；
+//
+// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+func (l *Logger) DepthLocaleString(depth int, s localeutil.Stringer) {
+	if l.IsEnable() {
+		l.NewRecord().DepthLocaleString(depth+1, s)
+	}
+}
+
+// Print 输出一条日志信息
+func (l *Logger) Print(v ...any) {
+	if l.IsEnable() {
+		l.NewRecord().DepthPrint(1, v...)
+	}
+}
+
+// DepthPrint 输出任意类型的内容到日志
+//
+// depth 表示调用，0 表示调用此方法的位置；
+//
+// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+func (l *Logger) DepthPrint(depth int, v ...any) {
+	if l.IsEnable() {
+		l.NewRecord().DepthPrint(depth+1, v...)
+	}
+}
+
+// Printf 输出一条日志信息
+//
+// NOTE: 不会对内容进行翻译，否则对于字符串类型的枚举类型可能会输出意想不到的内容，
+// 如果需要翻译内容，可以调用 [Logger.LocaleString]。
+func (l *Logger) Printf(format string, v ...any) {
+	if l.IsEnable() {
+		l.NewRecord().DepthPrintf(1, format, v...)
+	}
+}
+
+// DepthPrintf 输出任意类型的内容到日志
+//
+// depth 表示调用，0 表示调用此方法的位置；
+//
+// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+//
+// NOTE: 不会对内容进行翻译，否则对于字符串类型的枚举类型可能会输出意想不到的内容，
+// 如果需要翻译内容，可以调用 [Record.DepthLocaleString]。
+func (l *Logger) DepthPrintf(depth int, format string, v ...any) {
+	if l.IsEnable() {
+		l.NewRecord().DepthPrintf(depth+1, format, v...)
+	}
+}
+
+// Buffer 自定义输出
+//
+// 当需要输出一大段自定义的内容时，可以采用此方法。
+func (l *Logger) Buffer(f BufferFunc) {
+	if l.IsEnable() {
+		l.NewRecord().DepthBuffer(1, f)
+	}
+}
+
+func (l *Logger) DepthBuffer(depth int, f BufferFunc) {
+	if l.IsEnable() {
+		l.DepthBuffer(depth+1, f)
+	}
+}
+
+// New 根据当前对象派生新的 [Logger]
+//
+// 新对象会继承当前对象的 [Logger.attrs] 同时还拥有参数 attrs。
+func (l *Logger) New(attrs map[string]any) *Logger {
+	ll := loggerPool.Get().(*Logger)
+	ll.lv = l.lv
+	ll.logs = l.logs
+	ll.h = l.Handler().New(l.logs.detail, l.Level(), map2Slice(l.logs.printer, attrs))
+	return ll
+}
+
+// LogLogger 将当前对象转换成标准库的日志对象
+//
+// NOTE: 不要设置返回对象的 Prefix 和 Flag，这些配置项与当前模块的功能有重叠。
+// [log.Logger] 应该仅作为向 [Logger] 输入 [Record.Message] 内容使用。
+func (l *Logger) LogLogger() *log.Logger {
+	w := io.Discard
+	if l.IsEnable() {
+		w = l.asWriter()
+	}
+	return log.New(w, "", 0)
+}
+
+// 仅供 [Logger.LogLogger] 使用，因为 depth 值的关系，只有固定的调用层级关系才能正常显示行号。
+func (l *Logger) asWriter() io.Writer {
+	return writers.WriteFunc(func(data []byte) (int, error) {
+		l.DepthString(4, string(data))
+		return len(data), nil
+	})
+}
+
+// Handler 返回关联的 [Handler] 对象
+func (l *Logger) Handler() Handler { return l.h }
+
+// 仅用于 [AttrLogs] 对象中的生成的对象
+func (l *Logger) free() { loggerPool.Put(l) }

@@ -35,48 +35,50 @@ func (e *err) FormatError(p xerrors.Printer) error {
 
 func TestRecord_location(t *testing.T) {
 	a := assert.New(t, false)
-	l := New(NewTextHandler(io.Discard), WithLocation(true), WithCreated(MicroLayout))
+	l := New(NewTextHandler(io.Discard), WithLocation(true), WithCreated(MicroLayout)).DEBUG()
 
 	e := l.NewRecord()
 	a.NotNil(e)
 	a.Empty(e.AppendLocation)
 
-	e.initLocationCreated(1) // 输出定位
+	e.String("msg")
+	e.initLocationCreated(-1) // 输出定位
 	b := NewBuffer(false)
 	defer b.Free()
 	e.AppendLocation(b)
-	a.True(strings.HasSuffix(string(b.data), "record_test.go:44"), string(b.data))
+	a.True(strings.HasSuffix(string(b.data), "record_test.go:45"), string(b.data))
 }
 
 func TestRecord_Error(t *testing.T) {
 	a := assert.New(t, false)
 	err1 := errors.New("error")
+	buf := &bytes.Buffer{}
 
 	t.Run("error", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
-		a.True(strings.Contains(buf.String(), "record_test.go:59"), buf.String())
+		a.True(strings.Contains(buf.String(), "record_test.go:61"), buf.String())
 	})
 
 	err2 := &err{err: err1}
 	t.Run("xerrors>error", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\n\n"), buf.String())
 	})
 
 	t.Run("xerrors>error", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\nerror\n"), buf.String())
 	})
 
 	t.Run("2*xerrors>error", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
 		l.WARN().Error(&err{err: err2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\nerror\n"), buf.String())
@@ -84,7 +86,7 @@ func TestRecord_Error(t *testing.T) {
 
 	lerr1 := localeutil.Error("loc err")
 	t.Run("locale without catalog", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
@@ -92,7 +94,7 @@ func TestRecord_Error(t *testing.T) {
 
 	lerr2 := &err{err: lerr1}
 	t.Run("xerrors>locale without catalog", func(*testing.T) {
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
@@ -103,7 +105,7 @@ func TestRecord_Error(t *testing.T) {
 		a.NotError(c.SetString(language.SimplifiedChinese, "loc err", "cn"))
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "cn\n"), buf.String())
@@ -114,7 +116,7 @@ func TestRecord_Error(t *testing.T) {
 		a.NotError(c.SetString(language.SimplifiedChinese, "loc err", "cn"))
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "root\ncn\n"), buf.String())
@@ -125,7 +127,7 @@ func TestRecord_Error(t *testing.T) {
 		a.NotError(c.SetString(language.SimplifiedChinese, "loc err", "cn"))
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
-		buf := &bytes.Buffer{}
+		buf.Reset()
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
 		l.WARN().Error(&err{err: lerr2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\ncn\n"), buf.String())

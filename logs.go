@@ -17,6 +17,7 @@ var attrLogsPool = &sync.Pool{
 	New: func() any { return &AttrLogs{loggers: make(map[Level]*Logger, LevelFatal+1)} },
 }
 
+// Logs 日志管理对象
 type Logs struct {
 	loggers map[Level]*Logger
 
@@ -38,8 +39,7 @@ type AttrLogs struct {
 
 // Marshaler 定义了序列化日志属性的方法
 //
-// [Output.With] 的 val 如果实现了该接口，
-// 那么在传递进去之后会调用该接口转换成字符串之后保存。
+// [Record.With] 的 val 如果实现了该接口，那么在传递进去之后会调用该接口转换成字符串之后保存。
 type Marshaler interface {
 	MarshalLog() string
 }
@@ -77,9 +77,8 @@ func New(h Handler, o ...Option) *Logs {
 
 	l := &Logs{
 		loggers: make(map[Level]*Logger, len(levelStrings)),
-
-		levels: levels2Uint8(AllLevels()),
-		attrs:  make(map[string]any, 10),
+		levels:  levels2Uint8(AllLevels()),
+		attrs:   make(map[string]any, 10),
 	}
 	for _, opt := range o {
 		opt(l)
@@ -135,7 +134,6 @@ func (logs *Logs) Logger(lv Level) *Logger {
 	if !IsValidLevel(lv) {
 		panic("无效的参数 lv")
 	}
-
 	return logs.loggers[lv]
 }
 
@@ -187,8 +185,6 @@ func (logs *AttrLogs) AppendAttrs(attrs map[string]any) {
 		maps.Copy(logs.attrs, attrs)
 	}
 }
-
-func (logs *AttrLogs) NewRecord() *Record { return logs.logs.NewRecord() }
 
 // FreeAttrLogs 回收 [AttrLogs]
 //

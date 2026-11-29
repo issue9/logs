@@ -10,12 +10,33 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/localeutil"
 )
 
+// 主要用于限制 Logger 和 Record 的函数类型
+type output interface {
+	Error(error)
+	DepthError(int, error)
+
+	String(string)
+	DepthString(int, string)
+
+	LocaleString(localeutil.Stringer)
+	DepthLocaleString(int, localeutil.Stringer)
+
+	Print(...any)
+	DepthPrint(int, ...any)
+
+	Printf(string, ...any)
+	DepthPrintf(int, string, ...any)
+
+	Buffer(BufferFunc)
+	DepthBuffer(int, BufferFunc)
+}
+
 var (
-	_ Output = &withOutput{}
-	_ Output = &disableOutput{}
-	_ Output = &Logger{}
+	_ output = &Logger{}
+	_ output = &Record{}
 )
 
 func TestLogger_location(t *testing.T) {
@@ -26,10 +47,10 @@ func TestLogger_location(t *testing.T) {
 	l.Enable(LevelError)
 
 	// withOutput
-	l.ERROR().With("k1", "v1").
+	l.ERROR().NewRecord().With("k1", "v1").
 		Printf("Record.Printf") // 位置记录此行
 	val := buf.String()
-	a.Contains(val, "output_test.go:30").
+	a.Contains(val, "logger_test.go:51").
 		Contains(val, "k1=v1").
 		Contains(val, "Record.Printf")
 
@@ -37,21 +58,21 @@ func TestLogger_location(t *testing.T) {
 	buf.Reset()
 	l.ERROR().Printf("Logs.%s", "Errorf")
 	val = buf.String()
-	a.Contains(val, "output_test.go:38").
+	a.Contains(val, "logger_test.go:59").
 		Contains(val, "Logs.Errorf")
 
 	// Logger
 	buf.Reset()
 	l.ERROR().Print("logger.Print")
 	val = buf.String()
-	a.Contains(val, "output_test.go:45").
+	a.Contains(val, "logger_test.go:66").
 		Contains(val, "logger.Print")
 
 	buf.Reset()
 	l.SetLocation(false)
 	l.ERROR().Printf("caller=false")
 	val = buf.String()
-	a.NotContains(val, "output_test.go").
+	a.NotContains(val, "logger_test.go").
 		Contains(val, "caller=false")
 }
 
@@ -62,7 +83,7 @@ func TestLogger_Error(t *testing.T) {
 	a.NotNil(l)
 
 	// Record.Error
-	l.ERROR().With("k1", "v1").
+	l.ERROR().NewRecord().With("k1", "v1").
 		Error(errors.New("err"))
 	val := buf.String()
 	a.Contains(val, "err").
@@ -85,10 +106,10 @@ func TestLogger_New(t *testing.T) {
 	a.Contains(buf.String(), "err1").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
-		Contains(buf.String(), "output_test.go:84")
+		Contains(buf.String(), "logger_test.go:105")
 
 	buf.Reset()
-	err.With("k2", "v2").Printf("err2")
+	err.NewRecord().With("k2", "v2").Printf("err2")
 	a.Contains(buf.String(), "err2").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
@@ -96,7 +117,7 @@ func TestLogger_New(t *testing.T) {
 		NotContains(buf.String(), "err1")
 
 	buf.Reset()
-	err.With("k3", "v3").Print("err3")
+	err.NewRecord().With("k3", "v3").Print("err3")
 	a.Contains(buf.String(), "err3").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
@@ -114,10 +135,10 @@ func TestLogger_New(t *testing.T) {
 	buf.Reset()
 	l.Enable(LevelDebug)
 	err = l.ERROR().New(map[string]any{"k2": "v2"})
-	r := err.With("k", "v")
+	r := err.NewRecord().With("k", "v")
 	a.False(l.ERROR().IsEnable()).
 		False(err.IsEnable()).
-		Equal(r, disabledOutput).
+		False(r.isEnable()).
 		Empty(buf.String())
 }
 
@@ -128,7 +149,7 @@ func TestLogger_String(t *testing.T) {
 	a.NotNil(l)
 
 	// Record.String
-	l.ERROR().With("k1", "v1").
+	l.ERROR().NewRecord().With("k1", "v1").
 		String("string")
 	val := buf.String()
 	a.Contains(val, "string").
@@ -152,7 +173,7 @@ func TestLogger_LogLogger(t *testing.T) {
 
 	info := l.INFO().LogLogger()
 	info.Print("abc")
-	a.Contains(buf.String(), "output_test.go:154") // 行数是否正确
+	a.Contains(buf.String(), "logger_test.go:175") // 行数是否正确
 
 	// Enable 未设置 LevelWarn
 	buf.Reset()

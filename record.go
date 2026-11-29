@@ -20,7 +20,7 @@ type (
 	//
 	// NOTE: 该对象只能由 [Logs.NewRecord] 生成。
 	Record struct {
-		logs *Logs
+		logger *Logger
 
 		// AppendCreated 添加字符串类型的日志创建时间
 		//
@@ -37,7 +37,7 @@ type (
 		// 可能为空，根据 [Logs.HasLocation] 决定。
 		AppendLocation BufferFunc
 
-		// 额外的数据，比如由 [Output.With] 添加的数据。
+		// Attrs 由 [Record.With] 添加额外的数据
 		Attrs []Attr
 	}
 
@@ -47,7 +47,7 @@ type (
 	}
 )
 
-func (logs *Logs) NewRecord() *Record {
+func (l *Logger) NewRecord() *Record {
 	e := recordPool.Get().(*Record)
 
 	if e.Attrs != nil {
@@ -56,32 +56,31 @@ func (logs *Logs) NewRecord() *Record {
 	e.AppendLocation = nil
 	e.AppendMessage = nil
 	e.AppendCreated = nil
-	e.logs = logs
+	e.logger = l
 
 	return e
 }
 
-// depth 表示调用，1 表示调用此方法的位置；
-func (e *Record) initLocationCreated(depth int) *Record {
-	if e.logs.HasLocation() {
-		_, p, l, _ := runtime.Caller(depth)
-		e.AppendLocation = func(b *Buffer) {
-			b.AppendString(p).AppendBytes(':').AppendInt(int64(l), 10)
-		}
+// depth 表示调用此方法的位置；
+func (e *Record) initLocationCreated(depth int) {
+	if e.logger.logs.HasLocation() {
+		_, p, l, _ := runtime.Caller(depth + 2)
+		e.AppendLocation = func(b *Buffer) { b.AppendString(p).AppendBytes(':').AppendInt(int64(l), 10) }
 	}
 
-	if e.logs.createdFormat != "" {
+	if e.logger.logs.createdFormat != "" {
 		t := time.Now() // 必须是当前时间，而不是放在 AppendCreated 中获取的时间。
-		e.AppendCreated = func(b *Buffer) { b.AppendTime(t, e.logs.createdFormat) }
+		e.AppendCreated = func(b *Buffer) { b.AppendTime(t, e.logger.logs.createdFormat) }
 	}
 
-	return e
+	e.output()
 }
 
-func (e *Record) with(name string, val any) *Record {
+// With 为当前记录添加属性
+func (e *Record) With(name string, val any) *Record {
 	switch v := val.(type) {
 	case localeutil.Stringer:
-		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.logs.printer)})
+		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.logger.logs.printer)})
 	case Marshaler:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v.MarshalLog()})
 	default:
@@ -90,21 +89,24 @@ func (e *Record) with(name string, val any) *Record {
 	return e
 }
 
-// DepthError 输出 error 类型的内容到日志
-//
-// depth 表示调用，2 表示调用此方法的位置；
-//
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
-func (e *Record) DepthError(depth int, err error) *Record {
+func (e *Record) isEnable() bool { return e.logger.IsEnable() }
+
+func (e *Record) Error(err error) { e.DepthError(1, err) }
+
+func (e *Record) DepthError(depth int, err error) {
+	if !e.isEnable() {
+		return
+	}
+
 	if err == nil {
 		panic("参数 err 不能为空")
 	}
 
 	switch ee := err.(type) {
 	case xerrors.Formatter:
-		e.AppendMessage = func(b *Buffer) { AppendError(e.logs.printer, b, ee) }
+		e.AppendMessage = func(b *Buffer) { AppendError(e.logger.logs.printer, b, ee) }
 	case localeutil.Stringer:
-		if pp := e.logs.printer; pp != nil {
+		if pp := e.logger.logs.printer; pp != nil {
 			e.AppendMessage = func(b *Buffer) { b.AppendString(ee.LocaleString(pp)) }
 		} else { // ee 必然是实现了 error 接口的
 			e.AppendMessage = func(b *Buffer) { b.AppendString(err.Error()) }
@@ -113,17 +115,16 @@ func (e *Record) DepthError(depth int, err error) *Record {
 		e.AppendMessage = func(b *Buffer) { b.AppendString(err.Error()) }
 	}
 
-	return e.initLocationCreated(depth)
+	e.initLocationCreated(depth)
 }
 
-// DepthLocaleString 输出 [localeutil.Stringer]  类型的内容到日志
-//
-// depth 表示调用，2 表示调用此方法的位置；
-//
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
-func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) *Record {
-	e.AppendMessage = func(b *Buffer) { b.AppendString(s.LocaleString(e.logs.printer)) }
-	return e.initLocationCreated(depth)
+func (e *Record) LocaleString(s localeutil.Stringer) { e.DepthLocaleString(1, s) }
+
+func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) {
+	if e.isEnable() {
+		e.AppendMessage = func(b *Buffer) { b.AppendString(s.LocaleString(e.logger.logs.printer)) }
+		e.initLocationCreated(depth)
+	}
 }
 
 // AppendError 将 ef 写入 b
@@ -147,49 +148,46 @@ func AppendError(p *localeutil.Printer, b *Buffer, ef xerrors.Formatter) {
 	}
 }
 
-// DepthString 输出字符串类型的内容到日志
-//
-// depth 表示调用，2 表示调用此方法的位置；
-//
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
-func (e *Record) DepthString(depth int, s string) *Record {
-	e.AppendMessage = func(b *Buffer) { b.AppendString(s) }
-	return e.initLocationCreated(depth)
+func (e *Record) String(s string) { e.DepthString(1, s) }
+
+func (e *Record) DepthString(depth int, s string) {
+	if e.isEnable() {
+		e.AppendMessage = func(b *Buffer) { b.AppendString(s) }
+		e.initLocationCreated(depth)
+	}
 }
 
-// DepthPrint 输出任意类型的内容到日志
-//
-// depth 表示调用，2 表示调用此方法的位置；
-//
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
-func (e *Record) DepthPrint(depth int, v ...any) *Record {
-	replaceLocaleString(e.logs.printer, v)
-	e.AppendMessage = func(b *Buffer) { b.Append(v...) }
-	return e.initLocationCreated(depth)
+func (e *Record) Print(v ...any) { e.DepthPrint(1, v...) }
+
+func (e *Record) DepthPrint(depth int, v ...any) {
+	if e.isEnable() {
+		replaceLocaleString(e.logger.logs.printer, v)
+		e.AppendMessage = func(b *Buffer) { b.Append(v...) }
+		e.initLocationCreated(depth)
+	}
 }
 
-// DepthPrintf 输出任意类型的内容到日志
-//
-// depth 表示调用，2 表示调用此方法的位置；
-//
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
-//
-// NOTE: 不会对内容进行翻译，否则对于字符串类型的枚举类型可能会输出意想不到的内容，
-// 如果需要翻译内容，可以调用 [Record.DepthLocaleString]。
-func (e *Record) DepthPrintf(depth int, format string, v ...any) *Record {
-	replaceLocaleString(e.logs.printer, v)
-	e.AppendMessage = func(b *Buffer) { b.Appendf(format, v...) }
-	return e.initLocationCreated(depth)
+func (e *Record) Printf(format string, v ...any) { e.DepthPrintf(1, format, v...) }
+
+func (e *Record) DepthPrintf(depth int, format string, v ...any) {
+	if e.isEnable() {
+		replaceLocaleString(e.logger.logs.printer, v)
+		e.AppendMessage = func(b *Buffer) { b.Appendf(format, v...) }
+		e.initLocationCreated(depth)
+	}
 }
 
-func (e *Record) DepthBuffer(depth int, f BufferFunc) *Record {
-	e.AppendMessage = f
-	return e.initLocationCreated(depth)
+func (e *Record) Buffer(f BufferFunc) { e.DepthBuffer(1, f) }
+
+func (e *Record) DepthBuffer(depth int, f BufferFunc) {
+	if e.isEnable() {
+		e.AppendMessage = f
+		e.initLocationCreated(depth)
+	}
 }
 
-// Output 输出当前记录到日志
-func (e *Record) Output(l *Logger) {
-	l.Handler().Handle(e)
+func (e *Record) output() {
+	e.logger.Handler().Handle(e)
 	if len(e.Attrs) < 32 {
 		recordPool.Put(e)
 	}

@@ -13,6 +13,24 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
+// 主要用于限制 Logs 和 AttrLogs 的函数类型
+type logser interface {
+	IsEnable(l Level) bool
+	INFO() *Logger
+	DEBUG() *Logger
+	TRACE() *Logger
+	WARN() *Logger
+	ERROR() *Logger
+	FATAL() *Logger
+	Logger(lv Level) *Logger
+	AppendAttrs(attrs map[string]any)
+}
+
+var (
+	_ logser = &Logs{}
+	_ logser = &AttrLogs{}
+)
+
 func TestLogs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
@@ -26,12 +44,12 @@ func TestLogs(t *testing.T) {
 		p("p1")
 		val := w.String()
 		a.Contains(val, "p1").
-			Contains(val, "logs_test.go:26") // 行数是否正确
+			Contains(val, "logs_test.go:44") // 行数是否正确
 
 		pf("p2")
 		val = w.String()
 		a.Contains(val, "p2").
-			Contains(val, "logs_test.go:31") // 行数是否正确
+			Contains(val, "logs_test.go:49") // 行数是否正确
 	}
 
 	testLogger(a, l.INFO().Print, l.INFO().Printf, buf)
@@ -109,22 +127,21 @@ func TestLogs_IsEnable(t *testing.T) {
 	a.NotNil(l)
 	l.Enable(LevelWarn, LevelError)
 
-	a.NotEqual(l.WARN(), disabledOutput)
+	a.True(l.WARN().IsEnable())
 
 	a.False(l.FATAL().IsEnable())
 
-	// enable=false，disabledLogger.With
+	// enable=false
 	buf.Reset()
 	inst := l.FATAL()
-	a.Equal(inst.With("k1", "v1").With("k2", "v2"), disabledOutput)
-	inst.With("k2", "v2").Error(errors.New("err"))
+	inst.NewRecord().With("k1", "v1").With("k2", "v2").Error(errors.New("err"))
 	a.Zero(buf.Len())
 
 	// 运行过程中调整了 Level 的值
 	l.Enable(LevelFatal)
 	inst = l.FATAL()
-	a.NotEqual(inst.With("k1", "v1"), disabledOutput) // k1=v1 并未保存
-	inst.With("k2", "v2").Error(errors.New("err"))
+	inst.NewRecord().With("k1", "v1") // k1=v1 并未保存
+	inst.NewRecord().With("k2", "v2").Error(errors.New("err"))
 	a.NotContains(buf.String(), "k1=v1").
 		Contains(buf.String(), "k2=v2").
 		Contains(buf.String(), "err")

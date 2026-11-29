@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT
 
+//go:generate gomsgs extract -l=und -m -f=yaml -tag=comment -func=github.com/issue9/localeutil.Phrase,github.com/issue9/localeutil.Error,github.com/issue9/localeutil.StringPhrase ./
+//go:generate gomsgs update -src=./locales/und.yaml -dest=./locales/zh.yaml
+
 // Package logs 高性能的日志系统
 package logs
 

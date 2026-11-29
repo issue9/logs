@@ -5,8 +5,9 @@
 package logs
 
 import (
-	"fmt"
 	"strings"
+
+	"github.com/issue9/localeutil"
 )
 
 type Level int8
@@ -50,15 +51,15 @@ func (l *Level) UnmarshalText(data []byte) error {
 }
 
 func ParseLevel(s string) (Level, error) {
-	s = strings.ToUpper(s)
+	lower := strings.ToUpper(s)
 
 	for level, name := range levelStrings {
-		if s == name {
+		if lower == name {
 			return level, nil
 		}
 	}
 
-	return -1, fmt.Errorf("无效的值 %s", s)
+	return -1, localeutil.Error("invalid level %s", s)
 }
 
 func levels2Uint8(levels []Level) uint8 {

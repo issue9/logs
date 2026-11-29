@@ -1,0 +1,11 @@
+languages: []
+messages:
+- key: "%s is not dir"
+  message:
+    msg: "%s 并不是目录"
+- key: Closed
+  message:
+    msg: 已经关闭
+- key: invalid level %s
+  message:
+    msg: 无效的日志分级 %s

@@ -1,0 +1,12 @@
+languages:
+- und
+messages:
+- key: "%s is not dir"
+  message:
+    msg: "%s is not dir"
+- key: Closed
+  message:
+    msg: Closed
+- key: invalid level %s
+  message:
+    msg: invalid level %s

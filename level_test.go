@@ -39,10 +39,10 @@ func TestParseLevel(t *testing.T) {
 	a.NotError(err).Equal(lv, LevelError)
 
 	lv, err = ParseLevel("not-exists")
-	a.ErrorString(err, "无效的值").Equal(lv, -1)
+	a.Error(err).Equal(lv, -1)
 
 	lv, err = ParseLevel(levelStrings[-1])
-	a.ErrorString(err, "无效的值").Equal(lv, -1)
+	a.Error(err).Equal(lv, -1)
 }
 
 func TestLevel_UnmarshalText(t *testing.T) {
@@ -53,5 +53,5 @@ func TestLevel_UnmarshalText(t *testing.T) {
 	a.Equal(l, LevelInfo)
 
 	l = LevelWarn
-	a.ErrorString(json.Unmarshal([]byte(`"not-exists"`), &l), "无效的值")
+	a.Error(json.Unmarshal([]byte(`"not-exists"`), &l))
 }

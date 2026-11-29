@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/issue9/localeutil"
 )
 
 type rotate struct {
@@ -25,8 +27,9 @@ type rotate struct {
 	prefix string
 	suffix string
 
-	w     *os.File // 当前正在写的文件
-	wSize int64    // 当前正在写的文件大小
+	w      *os.File // 当前正在写的文件
+	wSize  int64    // 当前正在写的文件大小
+	closed bool
 }
 
 // New 声明按大小进行文件分割的对象
@@ -47,7 +50,7 @@ func New(format, dir string, size int64) (io.WriteCloser, error) {
 	stat, err := os.Stat(dir)
 	if err == nil {
 		if !stat.IsDir() {
-			return nil, errors.New("日志目录不是目录")
+			return nil, localeutil.Error("%s is not dir", dir)
 		}
 	} else if errors.Is(err, os.ErrNotExist) {
 		// 尝试创建目录
@@ -59,7 +62,7 @@ func New(format, dir string, size int64) (io.WriteCloser, error) {
 			return nil, err
 		}
 		if !stat.IsDir() {
-			return nil, errors.New("日志目录不是目录")
+			return nil, localeutil.Error("%s is not dir", dir)
 		}
 	} else {
 		return nil, err
@@ -127,6 +130,10 @@ CREATE:
 }
 
 func (r *rotate) Write(buf []byte) (int, error) {
+	if r.closed {
+		return 0, localeutil.Error("Closed")
+	}
+
 	if (r.wSize > r.size) || r.w == nil {
 		if err := r.open(); err != nil {
 			return 0, err
@@ -144,6 +151,8 @@ func (r *rotate) Write(buf []byte) (int, error) {
 }
 
 func (r *rotate) Close() error {
+	r.closed = true
+
 	if r.w == nil {
 		return nil
 	}

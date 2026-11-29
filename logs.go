@@ -142,6 +142,10 @@ func (logs *Logs) Logger(lv Level) *Logger {
 
 // New 声明一组带有 attrs 属性的日志
 func (logs *Logs) New(attrs map[string]any) *AttrLogs {
+	if attrs == nil { // 保证 Logs.AppendAttrs 不会 panic
+		attrs = map[string]any{}
+	}
+
 	l := attrLogsPool.Get().(*AttrLogs)
 	l.attrs = attrs
 	clear(l.loggers)
@@ -182,11 +186,7 @@ func (logs *AttrLogs) AppendAttrs(attrs map[string]any) {
 		}
 	}
 
-	if logs.attrs == nil {
-		logs.attrs = attrs
-	} else {
-		maps.Copy(logs.attrs, attrs)
-	}
+	maps.Copy(logs.attrs, attrs)
 }
 
 // FreeAttrLogs 回收 [AttrLogs]

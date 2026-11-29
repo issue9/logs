@@ -408,13 +408,13 @@ func (h *dispatchHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 }
 
 // MergeHandler 将多个 [Handler] 合并成一个 [Handler] 接口对象
-func MergeHandler(w ...Handler) Handler {
-	handlers := make([]Handler, 0, len(w))
-	for _, ww := range w {
-		if h, ok := ww.(*mergeHandler); ok {
+func MergeHandler(h ...Handler) Handler {
+	handlers := make([]Handler, 0, len(h))
+	for _, hh := range h {
+		if h, ok := hh.(*mergeHandler); ok {
 			handlers = append(handlers, h.handlers...)
 		} else {
-			handlers = append(handlers, ww)
+			handlers = append(handlers, hh)
 		}
 	}
 	return &mergeHandler{handlers: handlers}

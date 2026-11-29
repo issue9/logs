@@ -52,7 +52,6 @@ func (l *Level) UnmarshalText(data []byte) error {
 
 func ParseLevel(s string) (Level, error) {
 	lower := strings.ToUpper(s)
-
 	for level, name := range levelStrings {
 		if lower == name {
 			return level, nil

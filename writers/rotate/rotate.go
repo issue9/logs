@@ -44,7 +44,7 @@ type rotate struct {
 //	2006-01-02-15-04-%i-01-02.log
 //
 // dir 为文件保存的目录，若不存在会尝试创建。
-// size 为每个文件的最大尺寸，单位为 byte。
+// size 为每个文件的最大尺寸，单位为 byte，并不能百分百保证文件的大小不超过 size。
 func New(format, dir string, size int64) (io.WriteCloser, error) {
 	dir, err := filepath.Abs(dir)
 	if err != nil {

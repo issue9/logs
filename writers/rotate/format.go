@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -14,9 +14,6 @@ import (
 
 const indexPlaceholder = "%i"
 
-// ErrIndexNotExists 格式化字符串 %i 不存在
-var ErrIndexNotExists = errors.New("必须存在 %i")
-
 func cutString(format string) (prefix, suffix string, err error) {
 	if strings.ContainsAny(format, "/\\") {
 		return "", "", errors.New("不能包含路径分隔符 / 或 \\")
@@ -24,7 +21,7 @@ func cutString(format string) (prefix, suffix string, err error) {
 
 	prefix, suffix, ok := strings.Cut(format, indexPlaceholder)
 	if !ok {
-		return "", "", ErrIndexNotExists
+		return "", "", errors.New("未找到索引符号的占位符 '%i'")
 	}
 	return prefix, suffix, nil
 }

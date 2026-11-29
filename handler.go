@@ -14,8 +14,6 @@ import (
 	"sync"
 
 	"github.com/issue9/term/v3/colors"
-
-	"github.com/issue9/logs/v8/writers"
 )
 
 var defaultTermColors = map[Level]colors.Color{
@@ -92,7 +90,7 @@ type (
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewTextHandler(w ...io.Writer) Handler {
-	return &textHandler{w: writers.New(w...), mux: &sync.Mutex{}}
+	return &textHandler{w: io.MultiWriter(w...), mux: &sync.Mutex{}}
 }
 
 func (h *textHandler) Handle(e *Record) {
@@ -191,7 +189,7 @@ func (h *textHandler) buildAttrs(b *Buffer, attrs []Attr) {
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewJSONHandler(w ...io.Writer) Handler {
-	return &jsonHandler{w: writers.New(w...), mux: &sync.Mutex{}}
+	return &jsonHandler{w: io.MultiWriter(w...), mux: &sync.Mutex{}}
 }
 
 func (h *jsonHandler) Handle(e *Record) {

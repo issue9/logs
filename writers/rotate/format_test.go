@@ -17,7 +17,7 @@ func TestCutString(t *testing.T) {
 	a := assert.New(t, false)
 
 	p, s, err := cutString("")
-	a.Empty(p).Empty(s).Equal(err, ErrIndexNotExists)
+	a.Empty(p).Empty(s).ErrorString(err, "未找到索引符号的占位符 '%i'")
 
 	p, s, err = cutString("%i")
 	a.NotError(err).

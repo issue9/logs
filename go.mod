@@ -1,4 +1,4 @@
-module github.com/issue9/logs/v7
+module github.com/issue9/logs/v8
 
 require (
 	github.com/issue9/assert/v6 v6.0.1

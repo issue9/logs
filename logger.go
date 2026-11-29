@@ -11,7 +11,7 @@ import (
 
 	"github.com/issue9/localeutil"
 
-	"github.com/issue9/logs/v7/writers"
+	"github.com/issue9/logs/v8/writers"
 )
 
 var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}

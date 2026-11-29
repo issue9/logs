@@ -6,6 +6,7 @@ package rotate
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
 	"testing"
 	"time"
@@ -40,23 +41,24 @@ func TestCutString(t *testing.T) {
 
 func TestGetIndex(t *testing.T) {
 	a := assert.New(t, false)
+	dir := t.TempDir()
 	now := time.Now()
 	prefixValue := now.Format("2006.")
 	suffixValue := now.Format(".01")
 
-	i, err := getIndex("./testdata", prefixValue, suffixValue)
+	i, err := getIndex(dir, prefixValue, suffixValue)
 	a.NotError(err).Equal(i, 0)
 
 	w := func(i int) {
-		name := "./testdata/" + prefixValue + strconv.Itoa(i) + suffixValue
-		a.NotError(os.WriteFile(name, []byte("123"), os.ModePerm))
+		name := filepath.Join(dir, prefixValue+strconv.Itoa(i)+suffixValue)
+		a.NotError(os.WriteFile(name, []byte("123"), 0o600))
 	}
 
 	w(5)
-	i, err = getIndex("./testdata", prefixValue, suffixValue)
+	i, err = getIndex(dir, prefixValue, suffixValue)
 	a.NotError(err).Equal(i, 5)
 
 	w(8)
-	i, err = getIndex("./testdata", prefixValue, suffixValue)
+	i, err = getIndex(dir, prefixValue, suffixValue)
 	a.NotError(err).Equal(i, 8)
 }

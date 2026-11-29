@@ -18,7 +18,7 @@ var recordPool = &sync.Pool{New: func() any { return &Record{} }}
 type (
 	// Record 单条日志输出时产生的数据
 	//
-	// NOTE: 该对象只能由 [Logs.NewRecord] 生成。
+	// NOTE: 该对象只能由 [Logger.NewRecord] 生成。
 	Record struct {
 		logger *Logger
 		isFree bool
@@ -96,7 +96,9 @@ func (e *Record) isEnable() bool { return e.logger.IsEnable() }
 func (e *Record) Error(err error) { e.DepthError(1, err) }
 
 func (e *Record) DepthError(depth int, err error) {
-	if !e.isEnable() {
+	if e.isFree {
+		return
+	} else if !e.isEnable() {
 		e.free()
 		return
 	}
@@ -124,7 +126,7 @@ func (e *Record) DepthError(depth int, err error) {
 func (e *Record) LocaleString(s localeutil.Stringer) { e.DepthLocaleString(1, s) }
 
 func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) {
-	if e.isEnable() {
+	if e.isEnable() && !e.isFree {
 		e.AppendMessage = func(b *Buffer) { b.AppendString(s.LocaleString(e.logger.logs.printer)) }
 		e.initLocationCreated(depth)
 	} else {
@@ -167,7 +169,7 @@ func (e *Record) DepthString(depth int, s string) {
 func (e *Record) Print(v ...any) { e.DepthPrint(1, v...) }
 
 func (e *Record) DepthPrint(depth int, v ...any) {
-	if e.isEnable() {
+	if e.isEnable() && !e.isFree {
 		replaceLocaleString(e.logger.logs.printer, v)
 		e.AppendMessage = func(b *Buffer) { b.Append(v...) }
 		e.initLocationCreated(depth)
@@ -179,7 +181,7 @@ func (e *Record) DepthPrint(depth int, v ...any) {
 func (e *Record) Printf(format string, v ...any) { e.DepthPrintf(1, format, v...) }
 
 func (e *Record) DepthPrintf(depth int, format string, v ...any) {
-	if e.isEnable() {
+	if e.isEnable() && !e.isFree {
 		replaceLocaleString(e.logger.logs.printer, v)
 		e.AppendMessage = func(b *Buffer) { b.Appendf(format, v...) }
 		e.initLocationCreated(depth)
@@ -191,7 +193,7 @@ func (e *Record) DepthPrintf(depth int, format string, v ...any) {
 func (e *Record) Buffer(f BufferFunc) { e.DepthBuffer(1, f) }
 
 func (e *Record) DepthBuffer(depth int, f BufferFunc) {
-	if e.isEnable() {
+	if e.isEnable() && !e.isFree {
 		e.AppendMessage = f
 		e.initLocationCreated(depth)
 	} else {

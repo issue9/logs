@@ -38,7 +38,7 @@ func WithLevels(lv ...Level) Option { return func(l *Logs) { l.levels = levels2U
 //
 // 设置了此值为影响以下几个方法中实现了 [localeutil.Stringer] 的参数：
 //   - [Logger.Error] 和 [Record.Error] 中的 error 类型参数；
-//   - Logger 和 Record 的 Print/Printf/Println 中的 any 类型参数；
+//   - Logger 和 Record 的 Print/Printf 中的 any 类型参数；
 //   - [Record.With] 中的 any 类型参数
 func WithLocale(p *localeutil.Printer) Option { return func(l *Logs) { l.printer = p } }
 

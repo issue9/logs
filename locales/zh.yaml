@@ -1,4 +1,7 @@
-languages: []
+languages:
+- zh-CN
+- zh-Hans
+- cmn-Hans
 messages:
 - key: "%s is not dir"
   message:

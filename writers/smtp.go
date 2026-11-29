@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2014-2024 caixw
+// SPDX-FileCopyrightText: 2014-2026 caixw
 //
 // SPDX-License-Identifier: MIT
 
@@ -20,10 +20,7 @@ type SMTP struct {
 	sendTo   []string // 接收者。
 	subject  string   // 邮件主题。
 
-	// 邮件内容的缓存
-	cache errwrap.Buffer
-	// 邮件头部分的长度
-	headerLen int
+	cache []byte // 邮件头的缓存
 
 	auth smtp.Auth
 }
@@ -53,24 +50,25 @@ func NewSMTP(username, password, subject, host string, sendTo []string) *SMTP {
 // 像 To,From 这些内容都是固定的，可以先写入到缓存中，这样
 // 这后就不需要再次构造这些内容。
 func (s *SMTP) init() {
-	s.cache.Grow(1024)
+	cache := errwrap.Buffer{}
+	cache.Grow(1024)
 
 	// to
-	s.cache.WString("To: ").WString(strings.Join(s.sendTo, ";")).WString("\r\n")
+	cache.WString("To: ").WString(strings.Join(s.sendTo, ";")).WString("\r\n")
 
 	// from
-	s.cache.WString("From: ").WString(s.username).WString("\r\n")
+	cache.WString("From: ").WString(s.username).WString("\r\n")
 
 	// subject
-	s.cache.WString("Subject: ").WString(s.subject).WString("\r\n")
+	cache.WString("Subject: ").WString(s.subject).WString("\r\n")
 
 	// mime-version
-	s.cache.WString("MIME-Version: ").WString("1.0\r\n")
+	cache.WString("MIME-Version: ").WString("1.0\r\n")
 
 	// contentType
-	s.cache.WString(`Content-Type: text/plain; charset="utf-8"`).WString("\r\n\r\n")
+	cache.WString(`Content-Type: text/plain; charset="utf-8"`).WString("\r\n\r\n")
 
-	s.headerLen = s.cache.Len()
+	s.cache = cache.Bytes()
 
 	// 去掉端口部分
 	h, _, err := net.SplitHostPort(s.host)
@@ -81,21 +79,17 @@ func (s *SMTP) init() {
 }
 
 func (s *SMTP) Write(msg []byte) (int, error) {
-	s.cache.WBytes(msg)
-	if s.cache.Err != nil {
-		return 0, s.cache.Err
-	}
+	data := make([]byte, len(s.cache)+len(msg))
+	pos := copy(data, s.cache)
+	copy(data[pos:], msg)
 
 	err := smtp.SendMail(
 		s.host,
 		s.auth,
 		s.username,
 		s.sendTo,
-		s.cache.Bytes(),
+		data,
 	)
-	l := s.cache.Len()
 
-	s.cache.Truncate(s.headerLen)
-
-	return l, err
+	return len(msg), err
 }

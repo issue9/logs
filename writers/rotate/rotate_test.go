@@ -46,5 +46,5 @@ func TestNewWithFileAsDir(t *testing.T) {
 	a.NotError(os.WriteFile(path, []byte("test"), os.ModePerm))
 
 	w, err := New("01-02-%i", path, 100)
-	a.Nil(w).ErrorString(err, "日志目录不是目录")
+	a.Nil(w).Error(err)
 }

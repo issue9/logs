@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/issue9/localeutil"
@@ -27,9 +28,12 @@ type rotate struct {
 	prefix string
 	suffix string
 
-	w      *os.File // 当前正在写的文件
-	wSize  int64    // 当前正在写的文件大小
-	closed bool
+	// 以下的内容由 writeMux 守护
+
+	writeMux sync.Mutex
+	w        *os.File // 当前正在写的文件
+	wSize    int64    // 当前正在写的文件大小
+	closed   bool
 }
 
 // New 声明按大小进行文件分割的对象
@@ -130,6 +134,9 @@ CREATE:
 }
 
 func (r *rotate) Write(buf []byte) (int, error) {
+	r.writeMux.Lock()
+	defer r.writeMux.Unlock()
+
 	if r.closed {
 		return 0, localeutil.Error("Closed")
 	}
@@ -151,6 +158,9 @@ func (r *rotate) Write(buf []byte) (int, error) {
 }
 
 func (r *rotate) Close() error {
+	r.writeMux.Lock()
+	defer r.writeMux.Unlock()
+
 	r.closed = true
 
 	if r.w == nil {

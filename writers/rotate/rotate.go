@@ -110,10 +110,6 @@ func (r *rotate) open() error {
 			return err
 		}
 
-		stat, err := r.w.Stat()
-		if err != nil {
-			return err
-		}
 		r.wSize = stat.Size()
 		return nil
 	}

@@ -151,7 +151,7 @@ func (l *Logger) Buffer(f BufferFunc) {
 
 func (l *Logger) DepthBuffer(depth int, f BufferFunc) {
 	if l.IsEnable() {
-		l.DepthBuffer(depth+1, f)
+		l.NewRecord().DepthBuffer(depth+1, f)
 	}
 }
 

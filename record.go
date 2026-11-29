@@ -21,6 +21,7 @@ type (
 	// NOTE: 该对象只能由 [Logs.NewRecord] 生成。
 	Record struct {
 		logger *Logger
+		isFree bool
 
 		// AppendCreated 添加字符串类型的日志创建时间
 		//
@@ -57,6 +58,7 @@ func (l *Logger) NewRecord() *Record {
 	e.AppendMessage = nil
 	e.AppendCreated = nil
 	e.logger = l
+	e.isFree = false
 
 	return e
 }
@@ -95,6 +97,7 @@ func (e *Record) Error(err error) { e.DepthError(1, err) }
 
 func (e *Record) DepthError(depth int, err error) {
 	if !e.isEnable() {
+		e.free()
 		return
 	}
 
@@ -124,6 +127,8 @@ func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) {
 	if e.isEnable() {
 		e.AppendMessage = func(b *Buffer) { b.AppendString(s.LocaleString(e.logger.logs.printer)) }
 		e.initLocationCreated(depth)
+	} else {
+		e.free()
 	}
 }
 
@@ -154,6 +159,8 @@ func (e *Record) DepthString(depth int, s string) {
 	if e.isEnable() {
 		e.AppendMessage = func(b *Buffer) { b.AppendString(s) }
 		e.initLocationCreated(depth)
+	} else {
+		e.free()
 	}
 }
 
@@ -164,6 +171,8 @@ func (e *Record) DepthPrint(depth int, v ...any) {
 		replaceLocaleString(e.logger.logs.printer, v)
 		e.AppendMessage = func(b *Buffer) { b.Append(v...) }
 		e.initLocationCreated(depth)
+	} else {
+		e.free()
 	}
 }
 
@@ -174,6 +183,8 @@ func (e *Record) DepthPrintf(depth int, format string, v ...any) {
 		replaceLocaleString(e.logger.logs.printer, v)
 		e.AppendMessage = func(b *Buffer) { b.Appendf(format, v...) }
 		e.initLocationCreated(depth)
+	} else {
+		e.free()
 	}
 }
 
@@ -183,12 +194,19 @@ func (e *Record) DepthBuffer(depth int, f BufferFunc) {
 	if e.isEnable() {
 		e.AppendMessage = f
 		e.initLocationCreated(depth)
+	} else {
+		e.free()
 	}
 }
 
 func (e *Record) output() {
 	e.logger.Handler().Handle(e)
-	if len(e.Attrs) < 32 {
+	e.free()
+}
+
+func (e *Record) free() {
+	if !e.isFree && len(e.Attrs) < 32 {
+		e.isFree = true
 		recordPool.Put(e)
 	}
 }

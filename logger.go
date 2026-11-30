@@ -157,12 +157,16 @@ func (l *Logger) DepthBuffer(depth int, f BufferFunc) {
 
 // New 根据当前对象派生新的 [Logger]
 //
-// 新对象会继承当前对象的 [Logger.attrs] 同时还拥有参数 attrs。
+// 新对象会继承当前对象原本的所有属性与参数指定的属性 attrs。
 func (l *Logger) New(attrs map[string]any) *Logger {
+	return l.newFromSlice(map2Slice(l.options.printer, attrs))
+}
+
+func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ll := loggerPool.Get().(*Logger)
 	ll.level = l.level
 	ll.options = l.options
-	ll.handler = l.Handler().New(l.options.detail, l.Level(), map2Slice(l.options.printer, attrs))
+	ll.handler = l.Handler().New(l.options.detail, l.Level(), attrs)
 	return ll
 }
 

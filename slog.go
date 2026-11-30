@@ -66,10 +66,10 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
-		appendSlogAttr(l, rr, attr.prefix, attr.key, attr.val)
+		appendSlogAttr(rr, attr.prefix, attr.key, attr.val)
 	}
 	r.Attrs(func(attr slog.Attr) bool {
-		appendSlogAttr(l, rr, h.prefix, attr.Key, attr.Value)
+		appendSlogAttr(rr, h.prefix, attr.Key, attr.Value)
 		return true
 	})
 
@@ -89,7 +89,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 //
 // prefix 为 group 前缀，以 . 结尾或为空；如果 val 是 group，
 // 则 key 会作为子属性的前缀继续递归展开。
-func appendSlogAttr(l *Logger, r *Record, prefix, key string, val slog.Value) {
+func appendSlogAttr(r *Record, prefix, key string, val slog.Value) {
 	val = val.Resolve()
 
 	if val.Kind() == slog.KindGroup {
@@ -97,7 +97,7 @@ func appendSlogAttr(l *Logger, r *Record, prefix, key string, val slog.Value) {
 			prefix += key + "."
 		}
 		for _, attr := range val.Group() {
-			appendSlogAttr(l, r, prefix, attr.Key, attr.Value)
+			appendSlogAttr(r, prefix, attr.Key, attr.Value)
 		}
 		return
 	}

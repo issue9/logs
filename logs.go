@@ -17,7 +17,12 @@ import (
 )
 
 var logsPool = &sync.Pool{
-	New: func() any { return &Logs{loggers: make(map[Level]*Logger, LevelFatal+1)} },
+	New: func() any {
+		return &Logs{
+			loggers: make([]*Logger, LevelFatal+1),
+			attrs:   make([]Attr, 0, 1),
+		}
+	},
 }
 
 type freeState = int8
@@ -30,10 +35,15 @@ const (
 
 // Logs 日志对象
 type Logs struct {
-	attrs     map[string]any
-	loggers   map[Level]*Logger
+	// 当前对象的关联属性列表
+	//
+	// 如果当前对象不是根对象，则包含了除根对象以外的所有父对象属性以及自身添加的属性。
+	// 以防止父对象被回收之后，无法找到父对象的 attrs 列表。
+	attrs []Attr
+
+	loggers   []*Logger
 	options   *Options
-	freeState freeState // 当前对象的回收状态
+	freeState freeState
 }
 
 // Marshaler 定义了序列化日志属性的方法
@@ -75,8 +85,7 @@ func New(h Handler, o ...Option) *Logs {
 	}
 
 	l := &Logs{
-		loggers:   make(map[Level]*Logger, len(levelStrings)),
-		attrs:     make(map[string]any, 10),
+		loggers:   make([]*Logger, LevelFatal+1),
 		freeState: freeStateRoot,
 	}
 
@@ -89,13 +98,14 @@ func New(h Handler, o ...Option) *Logs {
 	for _, opt := range o {
 		opt(oo)
 	}
+	l.attrs = map2Slice(oo.printer, oo.rawAttrs)
 
 	// 根对象为所有级别的日志创建实例
 	for lv := range levelStrings {
 		l.loggers[lv] = &Logger{
 			options: oo,
 			level:   lv,
-			handler: h.New(oo.detail, lv, map2Slice(oo.printer, l.attrs)),
+			handler: h.New(oo.Detail(), lv, l.attrs),
 		}
 	}
 
@@ -104,22 +114,25 @@ func New(h Handler, o ...Option) *Logs {
 
 // New 声明一组带有 attrs 属性的日志
 func (logs *Logs) New(attrs map[string]any) *Logs {
-	if attrs == nil { // 保证 Logs.AppendAttrs 不会 panic
-		attrs = map[string]any{}
+	if logs.freeState == freeStateFree {
+		panic("该对象已经被释放")
 	}
 
-	// 根 Logs 的 loggers 是全部被初始化的。所以此处会让所有新声明的 Logs 也会被全部初始化。
-	loggers := make(map[Level]*Logger, 0)
-	for key, ll := range logs.loggers {
-		loggers[key] = ll.New(attrs)
-	}
+	attrsSlice := map2Slice(logs.Options().printer, attrs)
 
 	l := logsPool.Get().(*Logs)
-	l.attrs = attrs
-	clear(l.loggers)
 	l.options = logs.options
-	l.loggers = loggers
 	l.freeState = freeStateUsed
+	// 根 Logs 的 loggers 是全部被初始化的。所以此处会让所有新声明的 Logs 也会被全部初始化。
+	for key, ll := range logs.loggers {
+		l.loggers[key] = ll.newFromSlice(attrsSlice)
+	}
+
+	l.attrs = l.attrs[:0]
+	if logs.freeState != freeStateRoot {
+		l.attrs = append(l.attrs, logs.attrs...)
+	}
+	l.attrs = append(l.attrs, attrsSlice...)
 	return l
 }
 
@@ -145,18 +158,21 @@ func (logs *Logs) Logger(lv Level) *Logger {
 
 // AppendAttrs 为所有的 [Logger] 对象添加属性
 func (logs *Logs) AppendAttrs(attrs map[string]any) {
+	if logs.freeState == freeStateFree {
+		panic("当前对象已经回收")
+	}
+
 	for _, ll := range logs.loggers {
 		if ll != nil {
 			ll.AppendAttrs(attrs)
 		}
 	}
-
-	maps.Copy(logs.attrs, attrs)
+	logs.attrs = append(logs.attrs, map2Slice(logs.Options().printer, attrs)...)
 }
 
 // Free 回收当前对象
 //
-// 由 [New] 创建的根对象无法回收。
+// 由 [New] 创建的根对象无法回收。回收之后的对象不应该再次使用。
 func (logs *Logs) Free() {
 	if logs.freeState == freeStateUsed {
 		for _, l := range logs.loggers {
@@ -164,7 +180,8 @@ func (logs *Logs) Free() {
 				l.free()
 			}
 		}
-
+		clear(logs.attrs)   // 需要释放 Attr.V 的值
+		clear(logs.loggers) // loggers 数量固定，用 clear 清除引用就行
 		logs.freeState = freeStateFree
 		logsPool.Put(logs)
 	}

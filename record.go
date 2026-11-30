@@ -20,12 +20,9 @@ type (
 	//
 	// NOTE: 该对象只能由 [Logger.NewRecord] 生成。
 	Record struct {
-		logger *Logger
-		isFree bool
-
 		// AppendCreated 添加字符串类型的日志创建时间
 		//
-		// 可能为空，根据 [Logs.CreatedFormat] 是否为空决定。
+		// 可能为空，根据 [Options.CreatedFormat] 是否为空决定。
 		AppendCreated BufferFunc
 
 		// AppendMessage 向日志中添加字符串类型的日志消息
@@ -35,11 +32,14 @@ type (
 
 		// AppendLocation 添加字符串类型的日志触发位置信息
 		//
-		// 可能为空，根据 [Logs.HasLocation] 决定。
+		// 可能为空，根据 [Options.HasLocation] 决定。
 		AppendLocation BufferFunc
 
 		// Attrs 由 [Record.With] 添加额外的数据
 		Attrs []Attr
+
+		logger *Logger
+		isFree bool
 	}
 
 	Attr struct {
@@ -79,6 +79,8 @@ func (e *Record) initLocationCreated(depth int) {
 }
 
 // With 为当前记录添加属性
+//
+// 一旦内容输出，当前对象即被回收，再次调用当前方法是无效的。
 func (e *Record) With(name string, val any) *Record {
 	switch v := val.(type) {
 	case localeutil.Stringer:
@@ -158,7 +160,7 @@ func AppendError(p *localeutil.Printer, b *Buffer, ef xerrors.Formatter) {
 func (e *Record) String(s string) { e.DepthString(1, s) }
 
 func (e *Record) DepthString(depth int, s string) {
-	if e.isEnable() {
+	if e.isEnable() && !e.isFree {
 		e.AppendMessage = func(b *Buffer) { b.AppendString(s) }
 		e.initLocationCreated(depth)
 	} else {

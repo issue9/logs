@@ -26,12 +26,6 @@ _testmain.go
 # vim
 *.swp
 
-# 测试内容
-/example/testdata/*
-!/example/testdata/.gitkeep
-/writers/rotate/testdata/*
-!/writers/rotate/testdata/.gitkeep
-
 # osx
 .DS_Store
 .vscode/

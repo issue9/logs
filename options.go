@@ -30,17 +30,18 @@ type Options struct {
 	createdFormat string
 	printer       *localeutil.Printer
 	root          *Logs // 指向根日志对象
+	rawAttrs      map[string]any
 }
 
 type Option func(*Options)
 
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
-func WithStd() Option { return func(l *Options) { slog.SetDefault(slog.New(l.SLogHandler())) } }
+func WithStd() Option { return func(o *Options) { slog.SetDefault(slog.New(o.SLogHandler())) } }
 
 // WithLevels 指定启用的日志级别
 //
 // 之后也可以通过 [Options.Enable] 进行修改。
-func WithLevels(lv ...Level) Option { return func(l *Options) { l.levels = levels2Uint8(lv) } }
+func WithLevels(lv ...Level) Option { return func(o *Options) { o.levels = levels2Uint8(lv) } }
 
 // WithLocale 指定本地化信息
 //
@@ -50,19 +51,23 @@ func WithLevels(lv ...Level) Option { return func(l *Options) { l.levels = level
 //   - [Logger.Error] 和 [Record.Error] 中的 error 类型参数；
 //   - Logger 和 Record 的 Print/Printf 中的 any 类型参数；
 //   - [Record.With] 中的 any 类型参数
-func WithLocale(p *localeutil.Printer) Option { return func(l *Options) { l.printer = p } }
+func WithLocale(p *localeutil.Printer) Option { return func(o *Options) { o.printer = p } }
 
 // WithAttrs 为日志添加附加的固定字段
 func WithAttrs(attrs map[string]any) Option {
 	// NOTE: 无法确保 WithLocale 在 WithAttrs 之前调用，
 	// 所以此处直接将 map 类型保存在 Logs，而不是处理后的 slice。
 
-	return func(l *Options) {
+	return func(o *Options) {
+		if o.rawAttrs == nil {
+			o.rawAttrs = make(map[string]any, 5)
+		}
+
 		for k, v := range attrs {
-			if _, found := l.root.attrs[k]; found { // 可能多次调用 WithAttrs 造成重复元素
+			if _, found := o.rawAttrs[k]; found { // 可能多次调用 WithAttrs 造成重复元素
 				panic(fmt.Sprintf("已经存在名称为 %s 的元素", k))
 			}
-			l.root.attrs[k] = v
+			o.rawAttrs[k] = v
 		}
 	}
 }
@@ -78,10 +83,10 @@ func WithDetail(v bool) Option { return func(l *Options) { l.detail = v } }
 // WithCreated 指定日期的格式
 //
 // 如果 layout 为空将会禁用日期显示。
-func WithCreated(layout string) Option { return func(l *Options) { l.createdFormat = layout } }
+func WithCreated(layout string) Option { return func(o *Options) { o.createdFormat = layout } }
 
 // WithLocation 是否显示定位信息
-func WithLocation(v bool) Option { return func(l *Options) { l.location = v } }
+func WithLocation(v bool) Option { return func(o *Options) { o.location = v } }
 
 // HasLocation 是否包含定位信息
 func (o *Options) HasLocation() bool { return o.location }

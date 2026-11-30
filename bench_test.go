@@ -13,7 +13,54 @@ import (
 	"github.com/issue9/localeutil"
 )
 
-func BenchmarkLogs_IsEnabled(b *testing.B) {
+func BenchmarkLogs_New(b *testing.B) {
+	a := assert.New(b, false)
+	buf := new(bytes.Buffer)
+	l := New(NewTextHandler(buf))
+	a.NotNil(l)
+
+	b.Run("attrs=nil", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(nil)
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=[]", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=1", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=3", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=5", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5})
+			ll.Free()
+		}
+	})
+}
+
+func BenchmarkOptions_IsEnabled(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
 	opt := New(NewTextHandler(buf)).Options()

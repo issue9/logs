@@ -42,7 +42,7 @@ type slogAttr struct {
 }
 
 type slogHandler struct {
-	l      *Logs
+	l      *Options
 	attrs  []slogAttr
 	prefix string // groups 组成，以 . 结尾
 }
@@ -50,14 +50,14 @@ type slogHandler struct {
 // SLogHandler 将 logs 转换为 [slog.Handler] 接口
 //
 // 所有的 group 会作为普通 attr 的名称前缀，但是不影响 Level、Message 等字段。
-func (logs *Logs) SLogHandler() slog.Handler { return &slogHandler{l: logs} }
+func (o *Options) SLogHandler() slog.Handler { return &slogHandler{l: o} }
 
 func (h *slogHandler) Enabled(ctx context.Context, lv slog.Level) bool {
 	return h.l.IsEnable(slog2Logs(lv))
 }
 
 func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
-	l := h.l.Logger(slog2Logs(r.Level))
+	l := h.l.root.Logger(slog2Logs(r.Level))
 
 	rr := l.NewRecord()
 	if h.l.createdFormat != "" {

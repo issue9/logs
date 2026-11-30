@@ -22,15 +22,25 @@ const (
 	NanoLayout  = "15:04:05.000000000"
 )
 
-type Option func(*Logs)
+// Options 日志的全局设置对象
+type Options struct {
+	levels        uint8
+	location      bool
+	detail        bool
+	createdFormat string
+	printer       *localeutil.Printer
+	root          *Logs // 指向根日志对象
+}
+
+type Option func(*Options)
 
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
-func WithStd() Option { return func(l *Logs) { slog.SetDefault(slog.New(l.SLogHandler())) } }
+func WithStd() Option { return func(l *Options) { slog.SetDefault(slog.New(l.SLogHandler())) } }
 
 // WithLevels 指定启用的日志级别
 //
-// 之后也可以通过 [Logs.Enable] 进行修改。
-func WithLevels(lv ...Level) Option { return func(l *Logs) { l.levels = levels2Uint8(lv) } }
+// 之后也可以通过 [Options.Enable] 进行修改。
+func WithLevels(lv ...Level) Option { return func(l *Options) { l.levels = levels2Uint8(lv) } }
 
 // WithLocale 指定本地化信息
 //
@@ -40,19 +50,19 @@ func WithLevels(lv ...Level) Option { return func(l *Logs) { l.levels = levels2U
 //   - [Logger.Error] 和 [Record.Error] 中的 error 类型参数；
 //   - Logger 和 Record 的 Print/Printf 中的 any 类型参数；
 //   - [Record.With] 中的 any 类型参数
-func WithLocale(p *localeutil.Printer) Option { return func(l *Logs) { l.printer = p } }
+func WithLocale(p *localeutil.Printer) Option { return func(l *Options) { l.printer = p } }
 
 // WithAttrs 为日志添加附加的固定字段
 func WithAttrs(attrs map[string]any) Option {
 	// NOTE: 无法确保 WithLocale 在 WithAttrs 之前调用，
 	// 所以此处直接将 map 类型保存在 Logs，而不是处理后的 slice。
 
-	return func(l *Logs) {
+	return func(l *Options) {
 		for k, v := range attrs {
-			if _, found := l.attrs[k]; found { // 可能多次调用 WithAttrs 造成重复元素
+			if _, found := l.root.attrs[k]; found { // 可能多次调用 WithAttrs 造成重复元素
 				panic(fmt.Sprintf("已经存在名称为 %s 的元素", k))
 			}
-			l.attrs[k] = v
+			l.root.attrs[k] = v
 		}
 	}
 }
@@ -63,34 +73,55 @@ func WithAttrs(attrs map[string]any) Option {
 //
 // NOTE: 该设置仅对 [Logger.Error] 和 [Record.Error] 方法有效果，
 // 如果将 err 传递给 [Logger.Printf] 和 [Record.Printf] 等方法，则遵照 [fmt.Appendf] 进行处理。
-func WithDetail(v bool) Option { return func(l *Logs) { l.detail = v } }
+func WithDetail(v bool) Option { return func(l *Options) { l.detail = v } }
 
 // WithCreated 指定日期的格式
 //
 // 如果 layout 为空将会禁用日期显示。
-func WithCreated(layout string) Option { return func(l *Logs) { l.createdFormat = layout } }
+func WithCreated(layout string) Option { return func(l *Options) { l.createdFormat = layout } }
 
 // WithLocation 是否显示定位信息
-func WithLocation(v bool) Option { return func(l *Logs) { l.location = v } }
+func WithLocation(v bool) Option { return func(l *Options) { l.location = v } }
 
 // HasLocation 是否包含定位信息
-func (logs *Logs) HasLocation() bool { return logs.location }
+func (o *Options) HasLocation() bool { return o.location }
 
 // CreatedFormat created 的时间格式
 //
 // 如果返回空值，表示禁用在日志中显示时间信息。
-func (logs *Logs) CreatedFormat() string { return logs.createdFormat }
+func (o *Options) CreatedFormat() string { return o.createdFormat }
 
 // SetLocation 设置是否输出位置信息
-func (logs *Logs) SetLocation(v bool) { logs.location = v }
+func (o *Options) SetLocation(v bool) { o.location = v }
 
 // SetCreated 指定日期的格式
 //
 // 如果 v 为空将会禁用日期显示。
-func (logs *Logs) SetCreated(v string) { logs.createdFormat = v }
+func (o *Options) SetCreated(v string) { o.createdFormat = v }
 
 // SetLocale 改变本地化对象
-func (logs *Logs) SetLocale(p *localeutil.Printer) { logs.printer = p }
+func (o *Options) SetLocale(p *localeutil.Printer) { o.printer = p }
 
 // SetDetail 是否显示错误的堆栈信息
-func (logs *Logs) SetDetail(v bool) { logs.detail = v }
+func (o *Options) SetDetail(v bool) { o.detail = v }
+
+func (o *Options) Detail() bool { return o.detail }
+
+// Enable 允许的日志通道
+//
+// 调用此函数之后，所有不在 level 参数的通道都将被关闭。
+func (o *Options) Enable(level ...Level) { o.levels = levels2Uint8(level) }
+
+// IsEnable 指定级别日志是否会真实被启用
+func (o *Options) IsEnable(l Level) bool {
+	if !IsValidLevel(l) {
+		return false
+	}
+
+	v := uint8(1) << l
+	return o.levels&v == v
+}
+
+func (logs *Logs) Options() *Options { return logs.options }
+
+func (l *Logger) Options() *Options { return l.options }

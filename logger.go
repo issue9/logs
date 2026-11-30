@@ -18,22 +18,22 @@ var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}
 
 // Logger 日志输出对象
 type Logger struct {
-	lv   Level
-	logs *Logs
-	h    Handler
+	level   Level
+	options *Options
+	handler Handler
 }
 
 // IsEnable 当前日志是否会真实输出内容
-func (l *Logger) IsEnable() bool { return l.logs.IsEnable(l.Level()) }
+func (l *Logger) IsEnable() bool { return l.options.IsEnable(l.Level()) }
 
 // Level 当前日志的类别
-func (l *Logger) Level() Level { return l.lv }
+func (l *Logger) Level() Level { return l.level }
 
 // AppendAttrs 添加新属性
 //
 // 不会影响之前调用 [Logger.New] 生成的对象。
 func (l *Logger) AppendAttrs(attrs map[string]any) {
-	l.h = l.h.New(l.logs.detail, l.Level(), map2Slice(l.logs.printer, attrs))
+	l.handler = l.handler.New(l.options.detail, l.Level(), map2Slice(l.options.printer, attrs))
 }
 
 // Error 将一条错误信息作为一条日志输出
@@ -51,7 +51,7 @@ func (l *Logger) Error(err error) {
 //
 // depth 表示调用，0 表示调用此方法的位置；
 //
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+// 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthError(depth int, err error) {
 	if l.IsEnable() {
 		l.NewRecord().DepthError(depth+1, err)
@@ -71,7 +71,7 @@ func (l *Logger) String(s string) {
 //
 // depth 表示调用，0 表示调用此方法的位置；
 //
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+// 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthString(depth int, s string) {
 	if l.IsEnable() {
 		l.NewRecord().DepthString(depth+1, s)
@@ -91,7 +91,7 @@ func (l *Logger) LocaleString(s localeutil.Stringer) {
 //
 // depth 表示调用，0 表示调用此方法的位置；
 //
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+// 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthLocaleString(depth int, s localeutil.Stringer) {
 	if l.IsEnable() {
 		l.NewRecord().DepthLocaleString(depth+1, s)
@@ -109,7 +109,7 @@ func (l *Logger) Print(v ...any) {
 //
 // depth 表示调用，0 表示调用此方法的位置；
 //
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+// 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthPrint(depth int, v ...any) {
 	if l.IsEnable() {
 		l.NewRecord().DepthPrint(depth+1, v...)
@@ -130,7 +130,7 @@ func (l *Logger) Printf(format string, v ...any) {
 //
 // depth 表示调用，0 表示调用此方法的位置；
 //
-// 如果 [Logs.HasLocation] 为 false，那么 depth 将不起实际作用。
+// 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 //
 // NOTE: 不会对内容进行翻译，否则对于字符串类型的枚举类型可能会输出意想不到的内容，
 // 如果需要翻译内容，可以调用 [Record.DepthLocaleString]。
@@ -160,9 +160,9 @@ func (l *Logger) DepthBuffer(depth int, f BufferFunc) {
 // 新对象会继承当前对象的 [Logger.attrs] 同时还拥有参数 attrs。
 func (l *Logger) New(attrs map[string]any) *Logger {
 	ll := loggerPool.Get().(*Logger)
-	ll.lv = l.lv
-	ll.logs = l.logs
-	ll.h = l.Handler().New(l.logs.detail, l.Level(), map2Slice(l.logs.printer, attrs))
+	ll.level = l.level
+	ll.options = l.options
+	ll.handler = l.Handler().New(l.options.detail, l.Level(), map2Slice(l.options.printer, attrs))
 	return ll
 }
 
@@ -187,7 +187,7 @@ func (l *Logger) asWriter() io.Writer {
 }
 
 // Handler 返回关联的 [Handler] 对象
-func (l *Logger) Handler() Handler { return l.h }
+func (l *Logger) Handler() Handler { return l.handler }
 
-// 仅用于 [AttrLogs] 对象中的生成的对象
+// 仅用于 [Logs] 对象中的生成的对象
 func (l *Logger) free() { loggerPool.Put(l) }

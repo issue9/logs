@@ -16,13 +16,13 @@ import (
 func BenchmarkLogs_IsEnabled(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
-	a.NotNil(l)
+	opt := New(NewTextHandler(buf)).Options()
+	a.NotNil(opt)
 
 	b.Run("enable", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			l.Enable(AllLevels()...)
+			opt.Enable(AllLevels()...)
 		}
 	})
 
@@ -30,7 +30,7 @@ func BenchmarkLogs_IsEnabled(b *testing.B) {
 		b.ReportAllocs()
 		var rslt bool
 		for b.Loop() {
-			rslt = l.IsEnable(LevelDebug)
+			rslt = opt.IsEnable(LevelDebug)
 		}
 		a.True(rslt)
 	})
@@ -44,7 +44,7 @@ func BenchmarkTermHandler(b *testing.B) { benchHandler(NewTermHandler(new(bytes.
 
 func benchHandler(h Handler, b *testing.B) {
 	l := New(h)
-	l.Enable(LevelError)
+	l.Options().Enable(LevelError)
 	err := l.ERROR()
 
 	b.Run("default", func(b *testing.B) {
@@ -77,7 +77,7 @@ func BenchmarkLogger_NewRecord(b *testing.B) {
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
 	a.NotNil(l)
-	l.Enable(LevelError)
+	l.Options().Enable(LevelError)
 
 	err := l.ERROR()
 	e := errors.New("err")
@@ -124,7 +124,7 @@ func BenchmarkLogger_LogLogger(b *testing.B) {
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
 	a.NotNil(l)
-	l.Enable(LevelError)
+	l.Options().Enable(LevelError)
 
 	b.Run("enable", func(b *testing.B) {
 		b.ReportAllocs()

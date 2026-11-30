@@ -13,30 +13,12 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
-// 主要用于限制 Logs 和 AttrLogs 的函数类型
-type logser interface {
-	IsEnable(l Level) bool
-	INFO() *Logger
-	DEBUG() *Logger
-	TRACE() *Logger
-	WARN() *Logger
-	ERROR() *Logger
-	FATAL() *Logger
-	Logger(lv Level) *Logger
-	AppendAttrs(attrs map[string]any)
-}
-
-var (
-	_ logser = &Logs{}
-	_ logser = &AttrLogs{}
-)
-
 func TestLogs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 	a.NotNil(l)
-	l.Enable(LevelInfo, LevelWarn, LevelDebug, LevelTrace, LevelError, LevelFatal)
+	l.Options().Enable(LevelInfo, LevelWarn, LevelDebug, LevelTrace, LevelError, LevelFatal)
 
 	testLogger := func(a *assert.Assertion, p func(...any), pf func(string, ...any), w *bytes.Buffer) {
 		a.TB().Helper()
@@ -44,12 +26,12 @@ func TestLogs(t *testing.T) {
 		p("p1")
 		val := w.String()
 		a.Contains(val, "p1").
-			Contains(val, "logs_test.go:44") // 行数是否正确
+			Contains(val, "logs_test.go:26") // 行数是否正确
 
 		pf("p2")
 		val = w.String()
 		a.Contains(val, "p2").
-			Contains(val, "logs_test.go:49") // 行数是否正确
+			Contains(val, "logs_test.go:31") // 行数是否正确
 	}
 
 	testLogger(a, l.INFO().Print, l.INFO().Printf, buf)
@@ -60,15 +42,15 @@ func TestLogs(t *testing.T) {
 	testLogger(a, l.FATAL().Print, l.FATAL().Printf, buf)
 }
 
-func TestLogs_AppendAttrs(t *testing.T) {
+func TestLogs_Logger(t *testing.T) {
 	a := assert.New(t, false)
-	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
-	a.NotNil(l)
+	l := New(NewNopHandler())
 
-	l.AppendAttrs(map[string]any{"a1": 1})
-	l.INFO().Print("123")
-	a.Equal(buf.String(), "[INFO] 123 a1=1\n")
+	for _, lv := range []Level{-1, LevelFatal + 1} {
+		a.PanicString(func() { l.Logger(lv) }, "参数 lv 的值不是一个有效的值")
+	}
+
+	a.NotNil(l.Logger(LevelDebug))
 }
 
 func TestLogs_New(t *testing.T) {
@@ -85,47 +67,55 @@ func TestLogs_New(t *testing.T) {
 	al.ERROR().String("abc")
 	a.Equal(buf.String(), "[ERRO] abc a1=1\n")
 
-	FreeAttrLogs(al)
+	al.Free()
+	al.Free()
 }
 
-func TestAttrLogs_AppendAttrs(t *testing.T) {
+func TestLogs_AppendAttrs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
 	a.NotNil(l)
 
-	al := l.New(map[string]any{"a1": 1})
+	l.AppendAttrs(map[string]any{"a1": 1})
+	l.INFO().Print("123")
+	a.Equal(buf.String(), "[INFO] 123 a1=1\n")
+
+	al := l.New(map[string]any{"b1": 1})
 	a.NotNil(al)
 
+	buf.Reset()
 	al.TRACE().String("abc")
-	a.Equal(buf.String(), "[TRAC] abc a1=1\n")
+	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1\n")
 
 	buf.Reset()
 	al.AppendAttrs(map[string]any{"a2": 2})
 	al.TRACE().String("abc")
-	a.Equal(buf.String(), "[TRAC] abc a1=1 a2=2\n")
+	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1 a2=2\n")
 }
 
-func TestLogs_IsEnable(t *testing.T) {
+func TestOptions_IsEnable(t *testing.T) {
 	a := assert.New(t, false)
 
 	l := New(NewJSONHandler(os.Stdout))
+	o := l.Options()
 	a.NotNil(l)
-	l.Enable(LevelInfo, LevelWarn, LevelDebug, LevelTrace, LevelError, LevelFatal)
-	a.True(l.IsEnable(LevelInfo)).
-		True(l.IsEnable(LevelFatal)).
-		True(l.IsEnable(LevelWarn))
+	o.Enable(LevelInfo, LevelWarn, LevelDebug, LevelTrace, LevelError, LevelFatal)
+	a.True(o.IsEnable(LevelInfo)).
+		True(o.IsEnable(LevelFatal)).
+		True(o.IsEnable(LevelWarn))
 
-	l.Enable(LevelWarn, LevelError)
-	a.False(l.IsEnable(LevelInfo)).
-		False(l.IsEnable(LevelFatal)).
-		True(l.IsEnable(LevelWarn)).
-		True(l.IsEnable(LevelError))
+	o.Enable(LevelWarn, LevelError)
+	a.False(o.IsEnable(LevelInfo)).
+		False(o.IsEnable(LevelFatal)).
+		True(o.IsEnable(LevelWarn)).
+		True(o.IsEnable(LevelError))
 
 	buf := new(bytes.Buffer)
 	l = New(NewTextHandler(buf))
+	o = l.Options()
 	a.NotNil(l)
-	l.Enable(LevelWarn, LevelError)
+	o.Enable(LevelWarn, LevelError)
 
 	a.True(l.WARN().IsEnable())
 
@@ -138,7 +128,7 @@ func TestLogs_IsEnable(t *testing.T) {
 	a.Zero(buf.Len())
 
 	// 运行过程中调整了 Level 的值
-	l.Enable(LevelFatal)
+	o.Enable(LevelFatal)
 	inst = l.FATAL()
 	inst.NewRecord().With("k1", "v1") // k1=v1 并未保存
 	inst.NewRecord().With("k2", "v2").Error(errors.New("err"))
@@ -147,14 +137,15 @@ func TestLogs_IsEnable(t *testing.T) {
 		Contains(buf.String(), "err")
 }
 
-func TestLogs_EnableInvalid(t *testing.T) {
+func TestOptions_EnableInvalid(t *testing.T) {
 	a := assert.New(t, false)
 	l := New(NewTextHandler(new(bytes.Buffer)))
+	o := l.Options()
 
 	// 非法级别应被忽略，且不会 panic
-	l.Enable(Level(-1), Level(8), LevelInfo)
-	a.True(l.IsEnable(LevelInfo)).
-		False(l.IsEnable(Level(-1))).
-		False(l.IsEnable(Level(8))).
-		False(l.IsEnable(Level(100)))
+	o.Enable(Level(-1), Level(8), LevelInfo)
+	a.True(o.IsEnable(LevelInfo)).
+		False(o.IsEnable(Level(-1))).
+		False(o.IsEnable(Level(8))).
+		False(o.IsEnable(Level(100)))
 }

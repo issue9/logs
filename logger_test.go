@@ -44,7 +44,7 @@ func TestLogger_location(t *testing.T) {
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 	a.NotNil(l)
-	l.Enable(LevelError)
+	l.Options().Enable(LevelError)
 
 	// withOutput
 	l.ERROR().NewRecord().With("k1", "v1").
@@ -69,7 +69,7 @@ func TestLogger_location(t *testing.T) {
 		Contains(val, "logger.Print")
 
 	buf.Reset()
-	l.SetLocation(false)
+	l.Options().SetLocation(false)
 	l.ERROR().Printf("caller=false")
 	val = buf.String()
 	a.NotContains(val, "logger_test.go").
@@ -133,7 +133,7 @@ func TestLogger_New(t *testing.T) {
 		Contains(buf.String(), "k1=v1")
 
 	buf.Reset()
-	l.Enable(LevelDebug)
+	l.Options().Enable(LevelDebug)
 	err = l.ERROR().New(map[string]any{"k2": "v2"})
 	r := err.NewRecord().With("k", "v")
 	a.False(l.ERROR().IsEnable()).
@@ -167,7 +167,7 @@ func TestLogger_LogLogger(t *testing.T) {
 	w := NewTextHandler(buf)
 	l := New(w, WithCreated(MicroLayout), WithLocation(true))
 	a.NotNil(l)
-	l.Enable(LevelInfo, LevelError)
+	l.Options().Enable(LevelInfo, LevelError)
 
 	// logger.LogLogger
 

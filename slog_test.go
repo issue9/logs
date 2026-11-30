@@ -60,7 +60,7 @@ func TestSLogHandler_GroupAttr(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
-	sl := slog.New(l.SLogHandler())
+	sl := slog.New(l.Options().SLogHandler())
 
 	// slog.Group 属性按前缀展开，支持嵌套
 	sl.Info("msg", slog.Group("grp", "x", 1, slog.Group("sub", "y", "z")))
@@ -84,7 +84,7 @@ func TestSLogHandler_LogValuer(t *testing.T) {
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
 
-	slog.New(l.SLogHandler()).Info("msg", "v", testSlogValuer{})
+	slog.New(l.Options().SLogHandler()).Info("msg", "v", testSlogValuer{})
 	a.Contains(buf.String(), "v=resolved")
 }
 
@@ -93,7 +93,7 @@ func TestSLogHandler_JSON(t *testing.T) {
 	buf := new(bytes.Buffer)
 	l := New(NewJSONHandler(buf))
 
-	slog.New(l.SLogHandler()).Info("msg",
+	slog.New(l.Options().SLogHandler()).Info("msg",
 		"v", testSlogValuer{},
 		slog.Group("grp", "x", 1),
 	)

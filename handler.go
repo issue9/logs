@@ -9,7 +9,6 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
-	"os"
 	"slices"
 	"sync"
 
@@ -69,9 +68,9 @@ type textHandler struct {
 // NewTextHandler 返回将 [Record] 以普通文本的形式写入 w 的对象
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
-func NewTextHandler(w ...io.Writer) Handler {
+func NewTextHandler(w io.Writer) Handler {
 	h := textPool.Get().(*textHandler)
-	h.w = io.MultiWriter(w...)
+	h.w = w
 	h.mux = &sync.Mutex{}
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
@@ -82,7 +81,7 @@ func NewTextHandler(w ...io.Writer) Handler {
 
 func (h *textHandler) Handle(e *Record) {
 	if err := h.handle(e); err != nil {
-		fmt.Fprintf(os.Stderr, "NewTextHandler.Handle:%v\n", err)
+		panic(fmt.Sprintf("NewTextHandler.Handle:%v\n", err))
 	}
 }
 
@@ -196,9 +195,9 @@ type jsonHandler struct {
 // NewJSONHandler 返回将 [Record] 以 JSON 的形式写入 w 的对象
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
-func NewJSONHandler(w ...io.Writer) Handler {
+func NewJSONHandler(w io.Writer) Handler {
 	h := jsonPool.Get().(*jsonHandler)
-	h.w = io.MultiWriter(w...)
+	h.w = w
 	h.mux = &sync.Mutex{}
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
@@ -272,7 +271,7 @@ func (h *jsonHandler) Handle(e *Record) {
 	h.mux.Lock()
 	defer h.mux.Unlock()
 	if _, err := h.w.Write(b.Bytes()); err != nil {
-		fmt.Fprintf(os.Stderr, "NewJSONHandler.Handle:%v\n", err)
+		panic(fmt.Sprintf("NewJSONHandler.Handle:%v\n", err))
 	}
 }
 

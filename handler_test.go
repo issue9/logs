@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -64,7 +65,7 @@ func TestTextHandler(t *testing.T) {
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
 	b3 := new(bytes.Buffer)
-	l = New(NewTextHandler(b1, b2, b3), WithCreated(layout), WithLocation(true))
+	l = New(NewTextHandler(io.MultiWriter(b1, b2, b3)), WithCreated(layout), WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -107,7 +108,7 @@ func TestJSONFormat(t *testing.T) {
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
-	l = New(NewJSONHandler(b1, b2), WithCreated(layout), WithLocation(true))
+	l = New(NewJSONHandler(io.MultiWriter(b1, b2)), WithCreated(layout), WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))

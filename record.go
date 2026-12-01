@@ -85,8 +85,8 @@ func (e *Record) With(name string, val any) *Record {
 	switch v := val.(type) {
 	case localeutil.Stringer:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.logger.options.printer)})
-	case Marshaler:
-		e.Attrs = append(e.Attrs, Attr{K: name, V: v.MarshalLog()})
+	case AttrMarshaler:
+		e.Attrs = append(e.Attrs, Attr{K: name, V: v.MarshalAttr()})
 	default:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v})
 	}

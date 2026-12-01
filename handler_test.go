@@ -21,9 +21,9 @@ type (
 	marshalErrObject string
 )
 
-var _ Marshaler = marshalObject("")
+var _ AttrMarshaler = marshalObject("")
 
-func (o marshalObject) MarshalLog() string { return string(o) }
+func (o marshalObject) MarshalAttr() string { return string(o) }
 
 func (o marshalObject) MarshalJSON() ([]byte, error) {
 	return json.Marshal(string(o))

@@ -40,6 +40,10 @@ func TestLogs(t *testing.T) {
 	testLogger(a, l.WARN().Print, l.WARN().Printf, buf)
 	testLogger(a, l.ERROR().Print, l.ERROR().Printf, buf)
 	testLogger(a, l.FATAL().Print, l.FATAL().Printf, buf)
+
+	// 根对象无法回收
+	l.Free()
+	a.StrictEqual(l.freeState, freeStateRoot)
 }
 
 func TestLogs_Logger(t *testing.T) {
@@ -95,9 +99,9 @@ func TestLogs_AppendAttrs(t *testing.T) {
 	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1\n")
 
 	buf.Reset()
-	al.AppendAttrs(map[string]any{"a2": 2})
+	al.AppendAttrs(map[string]any{"a2": marshalObject("a2")})
 	al.TRACE().String("abc")
-	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1 a2=2\n")
+	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1 a2=a2\n")
 }
 
 func TestOptions_IsEnable(t *testing.T) {

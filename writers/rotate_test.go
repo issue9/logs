@@ -111,6 +111,7 @@ func TestConcurrentWrite(t *testing.T) {
 
 	w, err := NewRotate("concurrent-", ".log", dir, 1024)
 	a.NotError(err).NotNil(w)
+	lw := Lock(w) // 模拟作为 Handler 参数时被包装
 
 	const (
 		goroutines = 8
@@ -122,7 +123,7 @@ func TestConcurrentWrite(t *testing.T) {
 	for range goroutines {
 		wg.Go(func() {
 			for range perRoutine {
-				n, err := w.Write([]byte(record))
+				n, err := lw.Write([]byte(record))
 				a.NotError(err).Length(record, n)
 			}
 		})

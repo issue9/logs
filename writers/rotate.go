@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/issue9/localeutil"
@@ -29,12 +28,11 @@ type rotate struct {
 	lastBase  string
 	lastIndex int
 
-	// 以下的内容由 writeMux 守护
-
-	writeMux sync.Mutex
-	w        *os.File // 当前正在写的文件
-	wSize    int64    // 当前正在写的文件大小
-	closed   bool
+	// rotate 仅作为 Handler 的参数使用，并发安全由 Handler 构造时的 [Lock] 包装保证，
+	// 因此这里不需要再加锁。
+	w      *os.File // 当前正在写的文件
+	wSize  int64    // 当前正在写的文件大小
+	closed bool
 }
 
 // NewRotate 声明按大小进行文件分割的对象
@@ -45,10 +43,10 @@ type rotate struct {
 // dir 为文件保存的目录，若不存在会尝试创建。
 // size 为每个文件的最大尺寸，单位为 byte，并不能百分百保证文件的大小不超过 size。
 //
-//	import "log"
 //	// 每个文件以 100M 大小进行分割，以日期名作为文件名保存在 /var/log 下。
-//	f,_ := NewRotate("debug-", ".log", "/var/log", 100*1024*1024)
-//	l := log.NewRotate(f, "DEBUG", log.LstdFlags)
+//	w, _ := NewRotate("debug-", ".log", "/var/log", 100*1024*1024)
+//	h := logs.NewTextHandler(w)
+//	l := logs.New(h)
 func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 	if size < 0 {
 		panic("参数 size 不能小于 0")
@@ -133,9 +131,6 @@ func (r *rotate) createFile(createdAt time.Time) error {
 }
 
 func (r *rotate) Write(buf []byte) (int, error) {
-	r.writeMux.Lock()
-	defer r.writeMux.Unlock()
-
 	if r.closed {
 		return 0, localeutil.Error("Closed")
 	}
@@ -157,9 +152,6 @@ func (r *rotate) Write(buf []byte) (int, error) {
 }
 
 func (r *rotate) Close() error {
-	r.writeMux.Lock()
-	defer r.writeMux.Unlock()
-
 	r.closed = true
 
 	if r.w == nil {

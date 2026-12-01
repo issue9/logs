@@ -15,6 +15,7 @@ import (
 	"github.com/issue9/term/v3/colors"
 
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/writers"
 )
 
 // Handler 日志后端的处理接口
@@ -55,9 +56,7 @@ type Handler interface {
 var textPool = &sync.Pool{New: func() any { return &textHandler{} }}
 
 type textHandler struct {
-	// textHandler 会被创建多个，所有实例的 w 共享一个 mux，所以 mux 和 w 一样是指针。
-	w   io.Writer
-	mux *sync.Mutex
+	w io.Writer // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
 
 	attrs  []byte // 预编译的属性值
 	level  []byte // 预处理的 level 内容
@@ -67,11 +66,10 @@ type textHandler struct {
 
 // NewTextHandler 返回将 [Record] 以普通文本的形式写入 w 的对象
 //
-// NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
+// NOTE: 如果向 w 输出内容时出错，panic。
 func NewTextHandler(w io.Writer) Handler {
 	h := textPool.Get().(*textHandler)
-	h.w = w
-	h.mux = &sync.Mutex{}
+	h.w = writers.Lock(w)
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
 	h.detail = false
@@ -117,8 +115,6 @@ func (h *textHandler) handle(e *Record) error {
 
 	buf.AppendBytes('\n')
 
-	h.mux.Lock()
-	defer h.mux.Unlock()
 	// 必须要在 Buffer 回收之前将内容写入 h.w。一次性写入，性能更好一些。
 	_, err := h.w.Write(buf.Bytes())
 	return err
@@ -133,7 +129,6 @@ func (h *textHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 
 	hh := textPool.Get().(*textHandler)
 	hh.w = h.w
-	hh.mux = h.mux
 	hh.attrs = slices.Clone(buf.Bytes())
 	buf.Reset(false)
 	hh.level = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())
@@ -183,8 +178,7 @@ func (h *textHandler) buildAttrs(b *buffer.Buffer, attrs []Attr) {
 var jsonPool = &sync.Pool{New: func() any { return &jsonHandler{} }}
 
 type jsonHandler struct {
-	w   io.Writer
-	mux *sync.Mutex
+	w io.Writer // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
 
 	attrs  []byte // 与 Logger 关联的属性列表是已知的，可以预处理为文本内容。
 	level  []byte // level 也是与 Logger 关联的，也可以预处理。
@@ -194,11 +188,10 @@ type jsonHandler struct {
 
 // NewJSONHandler 返回将 [Record] 以 JSON 的形式写入 w 的对象
 //
-// NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
+// NOTE: 如果向 w 输出内容时出错，panic。
 func NewJSONHandler(w io.Writer) Handler {
 	h := jsonPool.Get().(*jsonHandler)
-	h.w = w
-	h.mux = &sync.Mutex{}
+	h.w = writers.Lock(w)
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
 	h.detail = false
@@ -268,8 +261,6 @@ func (h *jsonHandler) Handle(e *Record) {
 
 	b.AppendString("}\n") // 添加一个换行符，符合 [Handler.Handle] 的要求
 
-	h.mux.Lock()
-	defer h.mux.Unlock()
 	if _, err := h.w.Write(b.Bytes()); err != nil {
 		panic(fmt.Sprintf("NewJSONHandler.Handle:%v\n", err))
 	}
@@ -289,7 +280,6 @@ func (h *jsonHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 
 	hh := jsonPool.Get().(*jsonHandler)
 	hh.w = h.w
-	hh.mux = h.mux
 	hh.attrs = slices.Clone(buf.Bytes())
 	buf.Reset(false)
 	buf.AppendString(`"level":"`).AppendString(lv.String()).AppendString(`",`)
@@ -398,8 +388,7 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 	}
 
 	h := termPool.Get().(*termHandler)
-	h.w = w
-	h.mux = &sync.Mutex{}
+	h.w = writers.Lock(w)
 	h.levels = levels
 	h.attrs = h.attrs[:0]
 	h.level = nil
@@ -433,7 +422,6 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 
 	hh := termPool.Get().(*termHandler)
 	hh.w = h.w
-	hh.mux = h.mux
 	hh.attrs = append(hh.attrs[:0], h.attrs...)
 	hh.attrs = append(hh.attrs, b.Bytes()...)
 	hh.level = (*h.levels)[lv]

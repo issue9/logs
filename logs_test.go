@@ -55,20 +55,26 @@ func TestLogs_Logger(t *testing.T) {
 
 func TestLogs_New(t *testing.T) {
 	a := assert.New(t, false)
+
 	buf := new(bytes.Buffer)
 	l := New(NewTextHandler(buf))
 	a.NotNil(l)
 
-	al := l.New(map[string]any{"a1": 1})
-	a.NotNil(al)
+	l1 := l.New(map[string]any{"a1": 1})
+	a.NotNil(l1)
 
-	a.Equal(al.INFO(), al.INFO()) // 确保不会每次都构建新对象
+	a.Equal(l1.INFO(), l1.INFO()) // 确保不会每次都构建新对象
 
-	al.ERROR().String("abc")
+	l1.ERROR().String("abc")
 	a.Equal(buf.String(), "[ERRO] abc a1=1\n")
 
-	al.Free()
-	al.Free()
+	buf.Reset()
+	l2 := l1.New(map[string]any{"a2": 2})
+	l2.ERROR().String("abc")
+	a.Equal(buf.String(), "[ERRO] abc a1=1 a2=2\n")
+
+	l1.Free()
+	l1.Free()
 }
 
 func TestLogs_AppendAttrs(t *testing.T) {

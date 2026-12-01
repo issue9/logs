@@ -175,7 +175,7 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 // LogLogger 将当前对象转换成标准库的日志对象
 //
 // NOTE: 不要设置返回对象的 Prefix 和 Flag，这些配置项与当前模块的功能有重叠。
-// [log.Logger] 应该仅作为向 [Logger] 输入 [Record.Message] 内容使用。
+// [log.Logger] 应该仅作为向 [Logger] 输入日志内容使用。
 func (l *Logger) LogLogger() *log.Logger {
 	w := io.Discard
 	if l.IsEnable() {

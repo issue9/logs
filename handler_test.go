@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"encoding/json/v2"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -120,7 +121,7 @@ func TestJSONFormat(t *testing.T) {
 	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2"))
 	e.output()
 	// 引入 json/v2 之后，错误信息会随机显示不同的？
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json: cannot marshal from Go logs.marshalErrObject: marshal json error)"}]}`+"\n")
+	a.True(strings.HasPrefix(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json:`))
 
 	// error 类型的属性输出其 Error()
 

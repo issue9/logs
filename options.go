@@ -127,6 +127,8 @@ func (o *Options) IsEnable(l Level) bool {
 	return o.levels&v == v
 }
 
+// Options 返回全局配置对象
 func (logs *Logs) Options() *Options { return logs.options }
 
+// Options 返回全局配置对象
 func (l *Logger) Options() *Options { return l.options }

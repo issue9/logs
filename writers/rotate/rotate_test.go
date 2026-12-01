@@ -35,6 +35,8 @@ func TestNew(t *testing.T) {
 			a.NotEqual(size, 0).NotError(err)
 		}
 
+		a.NotError(w.Close())
+
 		files, err := os.ReadDir(dir)
 		a.NotError(err)
 		a.Equal(len(files), int64(loop*len("1024\n"))/w.(*rotate).size)
@@ -47,7 +49,6 @@ func TestRotate(t *testing.T) {
 
 	w, err := New("rotate-%i", dir, 10)
 	a.NotError(err).NotNil(w)
-	defer w.Close()
 
 	const (
 		records = 5
@@ -57,6 +58,8 @@ func TestRotate(t *testing.T) {
 		n, err := w.Write([]byte(record))
 		a.NotError(err).Equal(n, len(record))
 	}
+
+	defer w.Close() // 不能 defer 关闭，否则 windows 下 size 可能尚未更新。
 
 	// 数据应该发生分割，且所有内容都落在 dir 下。
 	files, err := os.ReadDir(dir)
@@ -99,7 +102,6 @@ func TestConcurrentWrite(t *testing.T) {
 
 	w, err := New("concurrent-%i", dir, 1024)
 	a.NotError(err).NotNil(w)
-	defer w.Close()
 
 	const (
 		goroutines = 8
@@ -112,18 +114,13 @@ func TestConcurrentWrite(t *testing.T) {
 		wg.Go(func() {
 			for range perRoutine {
 				n, err := w.Write([]byte(record))
-				if err != nil {
-					t.Errorf("Write: %v", err)
-					return
-				}
-				if n != len(record) {
-					t.Errorf("Write 返回值 %d != %d", n, len(record))
-					return
-				}
+				a.NotError(err).Length(record, n)
 			}
 		})
 	}
 	wg.Wait()
+
+	a.NotError(w.Close()) // 不能 defer 关闭，否则 windows 下 size 可能尚未更新。
 
 	files, err := os.ReadDir(dir)
 	a.NotError(err)

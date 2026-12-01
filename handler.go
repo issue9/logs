@@ -19,6 +19,11 @@ import (
 )
 
 // Handler 日志后端的处理接口
+//
+// 传递给 [New] 的 [Handler] 并不参与实际的内容输出，
+// 只有由 [Handler.New] 构建的对象才会真正地参与内容输出。
+// 所以像 [NewDispatchHandler] 这种本身的 Handle 不作为，
+// 而由 New 返回的 [Handler.Handle] 有处理能力是可行的。
 type Handler interface {
 	// Handle 将 [Record] 写入日志
 	//
@@ -458,8 +463,6 @@ func NewDispatchHandler(d map[Level]Handler) Handler {
 	return &dispatchHandler{handlers: d}
 }
 
-func (h *dispatchHandler) Handle(e *Record) { panic("不支持该功能") }
-
 func (h *dispatchHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	if hh, found := h.handlers[lv]; found {
 		return hh.New(detail, lv, attrs)
@@ -467,7 +470,8 @@ func (h *dispatchHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	panic(fmt.Sprintf("无效的 lv 参数：%v", lv)) // 由 [NewDispatchHandler] 确保不会执行到此
 }
 
-func (h *dispatchHandler) Free() {}
+func (h *dispatchHandler) Handle(e *Record) { panic("不支持该功能") }
+func (h *dispatchHandler) Free()            {}
 
 ////////////////////////////////// merge
 

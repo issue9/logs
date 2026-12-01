@@ -25,6 +25,10 @@ type rotate struct {
 	prefix string
 	ext    string
 
+	// 上一次创建文件的时间戳部分及其序号，同一秒内轮转时直接从下一个序号开始探测，避免从头遍历。
+	lastBase  string
+	lastIndex int
+
 	// 以下的内容由 writeMux 守护
 
 	writeMux sync.Mutex
@@ -47,7 +51,7 @@ type rotate struct {
 //	l := log.NewRotate(f, "DEBUG", log.LstdFlags)
 func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 	if size < 0 {
-		panic("参数 size 必须大于 0")
+		panic("参数 size 不能小于 0")
 	}
 	if strings.ContainsAny(prefix, `/\`) {
 		return nil, localeutil.Error("prefix 不能包含路径分隔符 / 或 \\")
@@ -70,16 +74,8 @@ func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 			return nil, localeutil.Error("%s is not dir", dir)
 		}
 	} else if errors.Is(err, os.ErrNotExist) {
-		// 尝试创建目录
-		if err := os.MkdirAll(dir, os.ModePerm); err != nil {
+		if err := os.MkdirAll(dir, os.ModePerm); err != nil { // 尝试创建目录
 			return nil, err
-		}
-		stat, err = os.Stat(dir)
-		if err != nil {
-			return nil, err
-		}
-		if !stat.IsDir() {
-			return nil, localeutil.Error("%s is not dir", dir)
 		}
 	} else {
 		return nil, err
@@ -106,7 +102,14 @@ func (r *rotate) open() error {
 
 func (r *rotate) createFile(createdAt time.Time) error {
 	base := r.prefix + createdAt.Format(filenameTimeLayout)
-	for index := 0; ; index++ {
+
+	// 同一秒内轮转时，前 lastIndex+1 个文件都是自己创建的，直接从下一个序号开始，避免逐个探测已存在的文件。
+	start := 0
+	if base == r.lastBase {
+		start = r.lastIndex + 1
+	}
+
+	for index := start; ; index++ {
 		name := base
 		if index > 0 {
 			name += "-" + strconv.Itoa(index)
@@ -123,6 +126,8 @@ func (r *rotate) createFile(createdAt time.Time) error {
 
 		r.w = w
 		r.wSize = 0
+		r.lastBase = base
+		r.lastIndex = index
 		return nil
 	}
 }
@@ -135,7 +140,7 @@ func (r *rotate) Write(buf []byte) (int, error) {
 		return 0, localeutil.Error("Closed")
 	}
 
-	if (r.wSize > r.size) || r.w == nil {
+	if (r.wSize >= r.size) || r.w == nil {
 		if err := r.open(); err != nil {
 			return 0, err
 		}

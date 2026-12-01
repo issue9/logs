@@ -153,6 +153,10 @@ func (logs *Logs) Logger(lv Level) *Logger {
 	if !IsValidLevel(lv) {
 		panic("参数 lv 的值不是一个有效的值")
 	}
+	if logs.freeState == freeStateFree {
+		panic("lv 指向的对象已经被回收")
+	}
+
 	return logs.loggers[lv]
 }
 
@@ -162,12 +166,14 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 		panic("当前对象已经回收")
 	}
 
+	attrsSlice := map2Slice(logs.Options().printer, attrs)
+
 	for _, ll := range logs.loggers {
 		if ll != nil {
-			ll.AppendAttrs(attrs)
+			ll.appendAttrs(attrsSlice)
 		}
 	}
-	logs.attrs = append(logs.attrs, map2Slice(logs.Options().printer, attrs)...)
+	logs.attrs = append(logs.attrs, attrsSlice...)
 }
 
 // Free 回收当前对象

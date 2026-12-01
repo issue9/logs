@@ -47,7 +47,7 @@ type rotate struct {
 // size 为每个文件的最大尺寸，单位为 byte，并不能百分百保证文件的大小不超过 size。
 func New(format, dir string, size int64) (io.WriteCloser, error) {
 	if size < 0 {
-		panic("参数 panic 必须小于 0")
+		panic("参数 size 必须大于 0")
 	}
 
 	dir, err := filepath.Abs(dir)

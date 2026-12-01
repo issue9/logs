@@ -39,6 +39,8 @@ type Handler interface {
 	New(detail bool, lv Level, attrs []Attr) Handler
 
 	// Free 释放当前对象
+	//
+	// 实现者如果未作池化处理，可以是个空函数。但是操作必须是幂等的。
 	Free()
 }
 

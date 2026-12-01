@@ -33,8 +33,12 @@ func (l *Logger) Level() Level { return l.level }
 //
 // 不会影响之前调用 [Logger.New] 生成的对象。
 func (l *Logger) AppendAttrs(attrs map[string]any) {
+	l.appendAttrs(map2Slice(l.options.printer, attrs))
+}
+
+func (l *Logger) appendAttrs(attrs []Attr) {
 	old := l.handler
-	l.handler = l.handler.New(l.options.detail, l.Level(), map2Slice(l.options.printer, attrs))
+	l.handler = l.handler.New(l.options.detail, l.Level(), attrs)
 	old.Free()
 }
 

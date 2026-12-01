@@ -11,86 +11,65 @@ import (
 	"io"
 	"maps"
 	"os"
+	"slices"
 	"sync"
 
 	"github.com/issue9/term/v3/colors"
 )
 
-var defaultTermColors = map[Level]colors.Color{
-	LevelInfo:  colors.Green,
-	LevelDebug: colors.Yellow,
-	LevelTrace: colors.Yellow,
-	LevelWarn:  colors.Yellow,
-	LevelError: colors.Red,
-	LevelFatal: colors.Red,
+// Handler 日志后端的处理接口
+type Handler interface {
+	// Handle 将 [Record] 写入日志
+	//
+	// [Record] 中各个字段的名称由处理器自行决定；
+	// detail 表示是否显示错误的堆栈信息；
+	//
+	// NOTE: 此方法应该保证输出内容是以换行符作为结尾。
+	Handle(r *Record)
+
+	// New 根据当前对象的参数派生新的 [Handler] 对象
+	//
+	// detail 表示是否需要显示错误的调用堆栈信息；
+	// lv 表示输出的日志级别；
+	// attrs 表示日志属性；
+	// 这三个参数主要供 [Handler] 缓存这些数据以提升性能；
+	//
+	// 对于重名的问题并无规定，只要 [Handler] 自身能处理相应的情况即可。
+	//
+	// NOTE: 即便所有的参数均为零值，也应该返回一个新的对象。
+	New(detail bool, lv Level, attrs []Attr) Handler
+
+	// Free 释放当前对象
+	Free()
 }
 
-var nop = &nopHandler{}
+////////////////////////////////// text
 
-type (
-	// Handler 日志后端的处理接口
-	Handler interface {
-		// Handle 将 [Record] 写入日志
-		//
-		// [Record] 中各个字段的名称由处理器自行决定；
-		// detail 表示是否显示错误的堆栈信息；
-		//
-		// NOTE: 此方法应该保证输出内容是以换行符作为结尾。
-		Handle(r *Record)
+var textPool = &sync.Pool{New: func() any { return &textHandler{} }}
 
-		// New 根据当前对象的参数派生新的 [Handler] 对象
-		//
-		// detail 表示是否需要显示错误的调用堆栈信息；
-		// lv 表示输出的日志级别；
-		// attrs 表示日志属性；
-		// 这三个参数主要供 [Handler] 缓存这些数据以提升性能；
-		//
-		// 对于重名的问题并无规定，只要 [Handler] 自身能处理相应的情况即可。
-		//
-		// NOTE: 即便所有的参数均为零值，也应该返回一个新的对象。
-		New(detail bool, lv Level, attrs []Attr) Handler
-	}
+type textHandler struct {
+	// textHandler 会被创建多个，所有实例的 w 共享一个 mux，所以 mux 和 w 一样是指针。
+	w   io.Writer
+	mux *sync.Mutex
 
-	textHandler struct {
-		// textHandler 会被创建多个，所有实例的 w 共享一个 mux，所以 mux 和 w 一样是指针。
-		w   io.Writer
-		mux *sync.Mutex
-
-		attrs  []byte // 预编译的属性值
-		level  []byte // 预处理的 level 内容
-		detail bool
-	}
-
-	jsonHandler struct {
-		w   io.Writer
-		mux *sync.Mutex
-
-		attrs  []byte // 预编译的属性值
-		level  []byte // 预处理的 level 内容
-		detail bool
-	}
-
-	termHandler struct {
-		textHandler
-		foreColors map[Level]colors.Color
-	}
-
-	dispatchHandler struct {
-		handlers map[Level]Handler
-	}
-
-	mergeHandler struct {
-		handlers []Handler
-	}
-
-	nopHandler struct{}
-)
+	attrs  []byte // 预编译的属性值
+	level  []byte // 预处理的 level 内容
+	detail bool
+	isFree bool
+}
 
 // NewTextHandler 返回将 [Record] 以普通文本的形式写入 w 的对象
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewTextHandler(w ...io.Writer) Handler {
-	return &textHandler{w: io.MultiWriter(w...), mux: &sync.Mutex{}}
+	h := textPool.Get().(*textHandler)
+	h.w = io.MultiWriter(w...)
+	h.mux = &sync.Mutex{}
+	h.attrs = h.attrs[:0]
+	h.level = h.level[:0]
+	h.detail = false
+	h.isFree = false
+	return h
 }
 
 func (h *textHandler) Handle(e *Record) {
@@ -99,54 +78,61 @@ func (h *textHandler) Handle(e *Record) {
 	}
 }
 
-func (h *textHandler) handle(e *Record) error {
-	b := NewBuffer(h.detail)
-	defer b.Free()
+func (h *textHandler) Free() {
+	if !h.isFree {
+		h.isFree = true
+		textPool.Put(h)
+	}
+}
 
-	b.AppendBytes(h.level...)
+func (h *textHandler) handle(e *Record) error {
+	buf := NewBuffer(h.detail)
+	defer buf.Free()
+
+	buf.AppendBytes(h.level...)
 
 	var indent byte = ' '
 	if e.AppendCreated != nil {
-		b.AppendBytes(' ').AppendFunc(e.AppendCreated)
+		buf.AppendBytes(' ').AppendFunc(e.AppendCreated)
 		indent = '\t'
 	}
 
 	if e.AppendLocation != nil {
-		b.AppendBytes(' ').AppendFunc(e.AppendLocation)
+		buf.AppendBytes(' ').AppendFunc(e.AppendLocation)
 		indent = '\t'
 	}
 
-	b.AppendBytes(indent).AppendFunc(e.AppendMessage)
+	buf.AppendBytes(indent).AppendFunc(e.AppendMessage)
 
-	b.AppendBytes(h.attrs...)
+	buf.AppendBytes(h.attrs...)
 
-	h.buildAttrs(b, e.Attrs)
+	h.buildAttrs(buf, e.Attrs)
 
-	b.AppendBytes('\n')
+	buf.AppendBytes('\n')
 
 	h.mux.Lock()
 	defer h.mux.Unlock()
 	// 必须要在 Buffer 回收之前将内容写入 h.w。一次性写入，性能更好一些。
-	_, err := h.w.Write(b.Bytes())
+	_, err := h.w.Write(buf.Bytes())
 	return err
 }
 
 func (h *textHandler) New(detail bool, lv Level, attrs []Attr) Handler {
-	b := NewBuffer(false)
-	defer b.Free()
-	h.buildAttrs(b, attrs)
+	buf := NewBuffer(false)
+	defer buf.Free()
 
-	data := make([]byte, 0, b.Len()+len(h.attrs))
-	data = append(data, h.attrs...)
+	buf.AppendBytes(h.attrs...)
+	h.buildAttrs(buf, attrs)
 
-	return &textHandler{
-		w:   h.w,
-		mux: h.mux,
-
-		attrs:  append(data, b.Bytes()...),
-		level:  []byte("[" + lv.String() + "]"),
-		detail: detail,
-	}
+	hh := textPool.Get().(*textHandler)
+	hh.w = h.w
+	hh.mux = h.mux
+	hh.attrs = slices.Clone(buf.Bytes())
+	buf.Reset(false)
+	hh.level = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())
+	hh.detail = detail
+	hh.isFree = false
+	return hh
 }
 
 func (h *textHandler) buildAttrs(b *Buffer, attrs []Attr) {
@@ -185,11 +171,39 @@ func (h *textHandler) buildAttrs(b *Buffer, attrs []Attr) {
 	}
 }
 
+////////////////////////////////// json
+
+var jsonPool = &sync.Pool{New: func() any { return &jsonHandler{} }}
+
+type jsonHandler struct {
+	w   io.Writer
+	mux *sync.Mutex
+
+	attrs  []byte // 与 Logger 关联的属性列表是已知的，可以预处理为文本内容。
+	level  []byte // level 也是与 Logger 关联的，也可以预处理。
+	detail bool
+	isFree bool
+}
+
 // NewJSONHandler 返回将 [Record] 以 JSON 的形式写入 w 的对象
 //
 // NOTE: 如果向 w 输出内容时出错，会将错误信息输出到终端作为最后的处理方式。
 func NewJSONHandler(w ...io.Writer) Handler {
-	return &jsonHandler{w: io.MultiWriter(w...), mux: &sync.Mutex{}}
+	h := jsonPool.Get().(*jsonHandler)
+	h.w = io.MultiWriter(w...)
+	h.mux = &sync.Mutex{}
+	h.attrs = h.attrs[:0]
+	h.level = h.level[:0]
+	h.detail = false
+	h.isFree = false
+	return h
+}
+
+func (h *jsonHandler) Free() {
+	if !h.isFree {
+		h.isFree = true
+		jsonPool.Put(h)
+	}
 }
 
 func (h *jsonHandler) Handle(e *Record) {
@@ -255,24 +269,28 @@ func (h *jsonHandler) Handle(e *Record) {
 }
 
 func (h *jsonHandler) New(detail bool, lv Level, attrs []Attr) Handler {
-	b := NewBuffer(false)
-	defer b.Free()
+	buf := NewBuffer(false)
+	defer buf.Free()
 
-	h.buildAttr(b, attrs)
-	data := make([]byte, 0, b.Len()+len(h.attrs)+1)
-	data = append(data, h.attrs...)
-	if len(h.attrs) > 0 && len(attrs) > 0 {
-		data = append(data, ',')
+	if len(h.attrs) > 0 {
+		buf.AppendBytes(h.attrs...)
+		if len(attrs) > 0 {
+			buf.AppendBytes(',')
+		}
 	}
+	h.buildAttr(buf, attrs)
 
-	return &jsonHandler{
-		w:   h.w,
-		mux: h.mux,
+	hh := jsonPool.Get().(*jsonHandler)
+	hh.w = h.w
+	hh.mux = h.mux
+	hh.attrs = slices.Clone(buf.Bytes())
+	buf.Reset(false)
+	buf.AppendString(`"level":"`).AppendString(lv.String()).AppendString(`",`)
+	hh.level = slices.Clone(buf.Bytes())
+	hh.detail = detail
+	hh.isFree = false
+	return hh
 
-		attrs:  append(data, b.Bytes()...),
-		level:  []byte(`"level":"` + lv.String() + `",`),
-		detail: detail,
-	}
 }
 
 func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
@@ -334,6 +352,22 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 	}
 }
 
+////////////////////////////////// term
+
+type termHandler struct {
+	textHandler
+	foreColors map[Level]colors.Color
+}
+
+var defaultTermColors = map[Level]colors.Color{
+	LevelInfo:  colors.Green,
+	LevelDebug: colors.Yellow,
+	LevelTrace: colors.Yellow,
+	LevelWarn:  colors.Yellow,
+	LevelError: colors.Red,
+	LevelFatal: colors.Red,
+}
+
 // NewTermHandler 返回将 [Record] 写入终端的对象
 //
 // w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，
@@ -357,6 +391,8 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 
 	return &termHandler{w: w, foreColors: cs, mux: &sync.Mutex{}}
 }
+
+func (h *termHandler) Free() {}
 
 func (h *termHandler) Handle(e *Record) {
 	if err := h.handle(e); err != nil {
@@ -385,6 +421,12 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	}
 }
 
+////////////////////////////////// dispatch
+
+type dispatchHandler struct {
+	handlers map[Level]Handler
+}
+
 // NewDispatchHandler 根据 [Level] 派发到不同的 [Handler] 对象
 //
 // 返回对象的 [Handler.New] 方法会根据其传递的 Level 参数从 d 中选择一个相应的对象返回。
@@ -407,6 +449,14 @@ func (h *dispatchHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	panic(fmt.Sprintf("无效的 lv 参数：%v", lv)) // 由 [NewDispatchHandler] 确保不会执行到此
 }
 
+func (h *dispatchHandler) Free() {}
+
+////////////////////////////////// merge
+
+type mergeHandler struct {
+	handlers []Handler
+}
+
 // MergeHandler 将多个 [Handler] 合并成一个 [Handler] 接口对象
 func MergeHandler(h ...Handler) Handler {
 	handlers := make([]Handler, 0, len(h))
@@ -426,6 +476,12 @@ func (h *mergeHandler) Handle(e *Record) {
 	}
 }
 
+func (h *mergeHandler) Free() {
+	for _, hh := range h.handlers {
+		hh.Free()
+	}
+}
+
 func (h *mergeHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	slices := make([]Handler, 0, len(h.handlers))
 	for _, hh := range h.handlers {
@@ -434,8 +490,13 @@ func (h *mergeHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	return MergeHandler(slices...)
 }
 
-func NewNopHandler() Handler { return nop }
+////////////////////////////// nop
 
-func (h *nopHandler) Handle(*Record) {}
+type nopHandler struct{}
 
+var nop = &nopHandler{}
+
+func NewNopHandler() Handler                          { return nop }
+func (h *nopHandler) Handle(*Record)                  {}
+func (h *nopHandler) Free()                           {}
 func (h *nopHandler) New(bool, Level, []Attr) Handler { return h }

@@ -33,7 +33,9 @@ func (l *Logger) Level() Level { return l.level }
 //
 // 不会影响之前调用 [Logger.New] 生成的对象。
 func (l *Logger) AppendAttrs(attrs map[string]any) {
+	old := l.handler
 	l.handler = l.handler.New(l.options.detail, l.Level(), map2Slice(l.options.printer, attrs))
+	old.Free()
 }
 
 // Error 将一条错误信息作为一条日志输出
@@ -194,4 +196,8 @@ func (l *Logger) asWriter() io.Writer {
 func (l *Logger) Handler() Handler { return l.handler }
 
 // 仅用于 [Logs] 对象中的生成的对象
-func (l *Logger) free() { loggerPool.Put(l) }
+func (l *Logger) free() {
+	l.handler.Free()
+	l.handler = nil
+	loggerPool.Put(l)
+}

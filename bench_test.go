@@ -14,9 +14,15 @@ import (
 )
 
 func BenchmarkLogs_New(b *testing.B) {
+	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, NewNopHandler()) })
+	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, NewJSONHandler(&bytes.Buffer{})) })
+	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, NewTextHandler(&bytes.Buffer{})) })
+	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, NewTermHandler(&bytes.Buffer{}, nil)) })
+}
+
+func benchmarkLogs_New(b *testing.B, h Handler) {
 	a := assert.New(b, false)
-	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
+	l := New(h)
 	a.NotNil(l)
 
 	b.Run("attrs=nil", func(b *testing.B) {

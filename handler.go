@@ -9,7 +9,6 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 	"slices"
 	"sync"
@@ -356,7 +355,7 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 
 type termHandler struct {
 	textHandler
-	foreColors map[Level]colors.Color
+	levels [LevelFatal + 1][]byte // 将所有的颜色进行缓存
 }
 
 var defaultTermColors = map[Level]colors.Color{
@@ -380,16 +379,19 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 		panic("参数 w 不能为空")
 	}
 
-	cs := make(map[Level]colors.Color, len(defaultTermColors))
+	var levels [LevelFatal + 1][]byte
 	for l, cc := range defaultTermColors {
 		if c, found := foreColors[l]; found {
-			cs[l] = c
-		} else {
-			cs[l] = cc
+			cc = c
 		}
+		levels[l] = []byte("[" + colors.Sprint(colors.Normal, cc, colors.Default, l.String()) + "]")
 	}
 
-	return &termHandler{w: w, foreColors: cs, mux: &sync.Mutex{}}
+	return &termHandler{
+		w:      w,
+		mux:    &sync.Mutex{},
+		levels: levels,
+	}
 }
 
 func (h *termHandler) Free() {}
@@ -402,7 +404,9 @@ func (h *termHandler) Handle(e *Record) {
 }
 
 func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
-	l := "[" + colors.Sprint(colors.Normal, h.foreColors[lv], colors.Default, lv.String()) + "]"
+	if !IsValidLevel(lv) {
+		panic("无效的参数 lv")
+	}
 
 	b := NewBuffer(false)
 	defer b.Free()
@@ -414,10 +418,9 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 		w:      h.w,
 		mux:    h.mux,
 		attrs:  append(data, b.Bytes()...),
-		level:  []byte(l),
+		level:  h.levels[lv],
 		detail: detail,
-
-		foreColors: maps.Clone(h.foreColors),
+		levels: h.levels,
 	}
 }
 

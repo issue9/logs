@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/term/v3/colors"
 )
 
 type (
@@ -185,6 +186,11 @@ func TestTermHandler(t *testing.T) {
 	initRecord(e, time.Time{})
 	h.New(l.Options().Detail(), LevelWarn, []Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
 	a.Equal(buf.String(), "[\033[33;49mWARN\033[0m] path.go:20\tmsg attr1=3.51 a1=5 a2=8 k1=v1 k2=v2\n")
+
+	buf.Reset()
+	l = New(NewTermHandler(buf, map[Level]colors.Color{LevelInfo: colors.Blue}))
+	l.INFO().String("custom color")
+	a.Equal(buf.String(), "[\033[34;49mINFO\033[0m] custom color\n")
 }
 
 func TestDispatchHandler(t *testing.T) {

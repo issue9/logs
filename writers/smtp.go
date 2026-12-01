@@ -5,6 +5,7 @@
 package writers
 
 import (
+	"io"
 	"net"
 	"net/smtp"
 	"strings"
@@ -12,8 +13,7 @@ import (
 	"github.com/issue9/errwrap"
 )
 
-// SMTP 实现 [io.Writer] 接口的邮件发送
-type SMTP struct {
+type smtpWriter struct {
 	username string   // smtp 账号
 	password string   // smtp 密码
 	host     string   // smtp 主机，需要带上端口
@@ -25,15 +25,17 @@ type SMTP struct {
 	auth smtp.Auth
 }
 
-// NewSMTP 新建 SMTP 对象
+// NewSMTP 实现基于 [SMTP] 的 [io.Writer]
 //
 // username 为smtp 的账号；
 // password 为 smtp 对应的密码；
 // subject 为发送邮件的主题；
 // host 为 smtp 的主机地址，需要带上端口号；
 // sendTo 为接收者的地址。
-func NewSMTP(username, password, subject, host string, sendTo []string) *SMTP {
-	ret := &SMTP{
+//
+// [SMTP]: https://pkg.go.dev/net/smtp
+func NewSMTP(username, password, subject, host string, sendTo []string) io.Writer {
+	ret := &smtpWriter{
 		username: username,
 		password: password,
 		subject:  subject,
@@ -49,7 +51,7 @@ func NewSMTP(username, password, subject, host string, sendTo []string) *SMTP {
 //
 // 像 To,From 这些内容都是固定的，可以先写入到缓存中，这样
 // 这后就不需要再次构造这些内容。
-func (s *SMTP) init() {
+func (s *smtpWriter) init() {
 	cache := errwrap.Buffer{}
 	cache.Grow(1024)
 
@@ -78,7 +80,7 @@ func (s *SMTP) init() {
 	s.auth = smtp.PlainAuth("", s.username, s.password, h)
 }
 
-func (s *SMTP) Write(msg []byte) (int, error) {
+func (s *smtpWriter) Write(msg []byte) (int, error) {
 	data := make([]byte, len(s.cache)+len(msg))
 	pos := copy(data, s.cache)
 	copy(data[pos:], msg)

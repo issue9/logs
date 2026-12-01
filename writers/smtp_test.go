@@ -17,7 +17,7 @@ import (
 	"github.com/issue9/assert/v6"
 )
 
-var _ io.Writer = &SMTP{}
+var _ io.Writer = &smtpWriter{}
 
 type smtpStubResult struct {
 	auth       string

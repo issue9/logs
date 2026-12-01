@@ -355,8 +355,10 @@ func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
 
 type termHandler struct {
 	textHandler
-	levels [LevelFatal + 1][]byte // 将所有的颜色进行缓存
+	levels *[LevelFatal + 1][]byte // 将所有的颜色进行缓存
 }
+
+var termPool = &sync.Pool{New: func() any { return &termHandler{} }}
 
 var defaultTermColors = map[Level]colors.Color{
 	LevelInfo:  colors.Green,
@@ -379,7 +381,7 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 		panic("参数 w 不能为空")
 	}
 
-	var levels [LevelFatal + 1][]byte
+	levels := &[LevelFatal + 1][]byte{}
 	for l, cc := range defaultTermColors {
 		if c, found := foreColors[l]; found {
 			cc = c
@@ -387,14 +389,23 @@ func NewTermHandler(w io.Writer, foreColors map[Level]colors.Color) Handler {
 		levels[l] = []byte("[" + colors.Sprint(colors.Normal, cc, colors.Default, l.String()) + "]")
 	}
 
-	return &termHandler{
-		w:      w,
-		mux:    &sync.Mutex{},
-		levels: levels,
-	}
+	h := termPool.Get().(*termHandler)
+	h.w = w
+	h.mux = &sync.Mutex{}
+	h.levels = levels
+	h.attrs = h.attrs[:0]
+	h.level = nil
+	h.detail = false
+	h.isFree = false
+	return h
 }
 
-func (h *termHandler) Free() {}
+func (h *termHandler) Free() {
+	if !h.isFree {
+		h.isFree = true
+		termPool.Put(h)
+	}
+}
 
 func (h *termHandler) Handle(e *Record) {
 	if err := h.handle(e); err != nil {
@@ -411,17 +422,17 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	b := NewBuffer(false)
 	defer b.Free()
 	h.buildAttrs(b, attrs)
-	data := make([]byte, 0, b.Len()+len(h.attrs))
-	data = append(data, h.attrs...)
 
-	return &termHandler{
-		w:      h.w,
-		mux:    h.mux,
-		attrs:  append(data, b.Bytes()...),
-		level:  h.levels[lv],
-		detail: detail,
-		levels: h.levels,
-	}
+	hh := termPool.Get().(*termHandler)
+	hh.w = h.w
+	hh.mux = h.mux
+	hh.attrs = append(hh.attrs[:0], h.attrs...)
+	hh.attrs = append(hh.attrs, b.Bytes()...)
+	hh.level = (*h.levels)[lv]
+	hh.detail = detail
+	hh.levels = h.levels
+	hh.isFree = false
+	return hh
 }
 
 ////////////////////////////////// dispatch

@@ -2,14 +2,16 @@
 //
 // SPDX-License-Identifier: MIT
 
-package rotate
+package writers
 
 import (
 	"io"
 	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/issue9/assert/v6"
@@ -17,68 +19,75 @@ import (
 
 var _ io.WriteCloser = &rotate{}
 
-func TestNew(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		a := assert.New(t, false)
-		dir := t.TempDir()
-
-		w, err := New("01-02-%i", dir, 100)
-		a.NotError(err).NotNil(w)
-		a.Equal(w.(*rotate).size, 100)
-
-		loop := 100
-		for range loop {
-			// 加个延时，否则全部到一个文件中
-			synctest.Sleep(60 * time.Millisecond)
-
-			size, err := w.Write([]byte("1024\n"))
-			a.NotEqual(size, 0).NotError(err)
-		}
-
-		a.NotError(w.Close())
-
-		files, err := os.ReadDir(dir)
-		a.NotError(err)
-		a.Equal(len(files), int64(loop*len("1024\n"))/w.(*rotate).size)
-	})
-}
-
-func TestRotate(t *testing.T) {
+func TestNewRotate(t *testing.T) {
 	a := assert.New(t, false)
 	dir := t.TempDir()
 
-	w, err := New("rotate-%i", dir, 10)
+	w, err := NewRotate("logs-", "log", dir, 100)
 	a.NotError(err).NotNil(w)
+	a.Equal(w.(*rotate).size, 100)
 
 	const (
-		records = 5
-		record  = "abc\n"
+		loop   = 100
+		record = "1024\n"
 	)
-	for range records {
+	for range loop {
 		n, err := w.Write([]byte(record))
 		a.NotError(err).Equal(n, len(record))
 	}
+	a.NotError(w.Close())
 
-	defer w.Close() // 不能 defer 关闭，否则 windows 下 size 可能尚未更新。
-
-	// 数据应该发生分割，且所有内容都落在 dir 下。
 	files, err := os.ReadDir(dir)
 	a.NotError(err).True(len(files) > 1)
 
 	var total int64
-	for _, f := range files {
-		info, err := f.Info()
+	timestampLength := len(time.Now().Format(filenameTimeLayout))
+	for _, file := range files {
+		name := file.Name()
+		a.True(strings.HasPrefix(name, "logs-")).True(strings.HasSuffix(name, ".log"))
+
+		stampEnd := len("logs-") + timestampLength
+		a.True(len(name) >= stampEnd+len(".log"))
+		if len(name) < stampEnd+len(".log") {
+			continue
+		}
+		_, err := time.Parse(filenameTimeLayout, name[len("logs-"):stampEnd])
+		a.NotError(err)
+		collisionSuffix := strings.TrimSuffix(name[stampEnd:], ".log")
+		if collisionSuffix != "" {
+			a.True(strings.HasPrefix(collisionSuffix, "-") && len(collisionSuffix) > 1)
+			_, err := strconv.Atoi(strings.TrimPrefix(collisionSuffix, "-"))
+			a.NotError(err)
+		}
+
+		info, err := file.Info()
 		a.NotError(err)
 		total += info.Size()
 	}
-	a.Equal(total, int64(records*len(record)))
+	a.Equal(total, int64(loop*len(record)))
+}
+
+func TestCreateFileCollision(t *testing.T) {
+	a := assert.New(t, false)
+	dir := t.TempDir()
+	createdAt := time.Date(2026, time.December, 1, 14, 30, 0, 0, time.FixedZone("test", 8*60*60))
+	stamp := createdAt.Format(filenameTimeLayout)
+	baseName := "rotate-" + stamp + ".log"
+	a.NotError(os.WriteFile(filepath.Join(dir, baseName), nil, 0o600))
+
+	r := &rotate{dir: dir, prefix: "rotate-", ext: ".log"}
+	a.NotError(r.createFile(createdAt))
+	defer r.Close()
+
+	expectedName := "rotate-" + stamp + "-1.log"
+	a.Equal(filepath.Base(r.w.Name()), expectedName)
 }
 
 func TestWriteAfterClose(t *testing.T) {
 	a := assert.New(t, false)
 	dir := t.TempDir()
 
-	w, err := New("closed-%i", dir, 1024)
+	w, err := NewRotate("closed-", ".log", dir, 1024)
 	a.NotError(err).NotNil(w)
 
 	_, err = w.Write([]byte("abc"))
@@ -100,7 +109,7 @@ func TestConcurrentWrite(t *testing.T) {
 	a := assert.New(t, false)
 	dir := t.TempDir()
 
-	w, err := New("concurrent-%i", dir, 1024)
+	w, err := NewRotate("concurrent-", ".log", dir, 1024)
 	a.NotError(err).NotNil(w)
 
 	const (
@@ -139,6 +148,6 @@ func TestNewWithFileAsDir(t *testing.T) {
 	path := t.TempDir() + "/not-a-directory"
 	a.NotError(os.WriteFile(path, []byte("test"), os.ModePerm))
 
-	w, err := New("01-02-%i", path, 100)
+	w, err := NewRotate("01-02-", ".log", path, 100)
 	a.Nil(w).Error(err)
 }

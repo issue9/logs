@@ -2,13 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Package rotate 提供一个可以按文件大小进行分割的 [io.Writer] 实例
-//
-//	import "log"
-//	// 每个文件以 100M 大小进行分割，以日期名作为文件名保存在 /var/log 下。
-//	f,_ := New("debug-200601%i", "/var/log", 100*1024*1024)
-//	l := log.New(f, "DEBUG", log.LstdFlags)
-package rotate
+package writers
 
 import (
 	"errors"
@@ -16,17 +10,20 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/issue9/localeutil"
 )
 
+const filenameTimeLayout = "2006-01-02T15-04-05Z07-00"
+
 type rotate struct {
 	dir    string // 文件的保存目录
 	size   int64  // 每个文件的最大尺寸
 	prefix string
-	suffix string
+	ext    string
 
 	// 以下的内容由 writeMux 守护
 
@@ -36,18 +33,30 @@ type rotate struct {
 	closed   bool
 }
 
-// New 声明按大小进行文件分割的对象
+// NewRotate 声明按大小进行文件分割的对象
 //
-// format 文件名格式，除了标准库支持的时间格式之外，还需要包含
-// %i 占位符，表示同一时间段内的产生多个文件时的计数器。比如：
-//
-//	2006-01-02-15-04-%i-01-02.log
-//
+// prefix 为生成文件名的前缀，文件名后接创建时间戳和 ext。
+// 时间戳使用精确到秒的跨平台格式；同一秒内发生重名时会追加序号。
+// ext 为扩展名，可以带或不带开头的点。
 // dir 为文件保存的目录，若不存在会尝试创建。
 // size 为每个文件的最大尺寸，单位为 byte，并不能百分百保证文件的大小不超过 size。
-func New(format, dir string, size int64) (io.WriteCloser, error) {
+//
+//	import "log"
+//	// 每个文件以 100M 大小进行分割，以日期名作为文件名保存在 /var/log 下。
+//	f,_ := NewRotate("debug-", ".log", "/var/log", 100*1024*1024)
+//	l := log.NewRotate(f, "DEBUG", log.LstdFlags)
+func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 	if size < 0 {
 		panic("参数 size 必须大于 0")
+	}
+	if strings.ContainsAny(prefix, `/\`) {
+		return nil, localeutil.Error("prefix 不能包含路径分隔符 / 或 \\")
+	}
+	if strings.ContainsAny(ext, `/\`) {
+		return nil, localeutil.Error("ext 不能包含路径分隔符 / 或 \\")
+	}
+	if ext != "" && !strings.HasPrefix(ext, ".") {
+		ext = "." + ext
 	}
 
 	dir, err := filepath.Abs(dir)
@@ -76,15 +85,10 @@ func New(format, dir string, size int64) (io.WriteCloser, error) {
 		return nil, err
 	}
 
-	p, s, err := cutString(format)
-	if err != nil {
-		return nil, err
-	}
-
 	return &rotate{
 		dir:    dir,
-		prefix: p,
-		suffix: s,
+		prefix: prefix,
+		ext:    ext,
 		size:   size,
 	}, nil
 }
@@ -95,46 +99,32 @@ func (r *rotate) open() error {
 		if err := r.w.Close(); err != nil {
 			return err
 		}
+		r.w = nil
 	}
+	return r.createFile(time.Now())
+}
 
-	now := time.Now()
-	prefix := now.Format(r.prefix)
-	suffix := now.Format(r.suffix)
-
-	index, err := getIndex(r.dir, prefix, suffix)
-	if err != nil {
-		return err
-	}
-
-	path := filepath.Join(r.dir, prefix+strconv.Itoa(index)+suffix)
-	stat, err := os.Stat(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			goto CREATE
+func (r *rotate) createFile(createdAt time.Time) error {
+	base := r.prefix + createdAt.Format(filenameTimeLayout)
+	for index := 0; ; index++ {
+		name := base
+		if index > 0 {
+			name += "-" + strconv.Itoa(index)
 		}
-		return err
-	}
 
-	if stat.Size() < r.size {
-		r.w, err = os.OpenFile(path, os.O_APPEND|os.O_RDWR, os.ModePerm)
+		path := filepath.Join(r.dir, name+r.ext)
+		w, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, os.ModePerm)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
 		if err != nil {
 			return err
 		}
 
-		r.wSize = stat.Size()
+		r.w = w
+		r.wSize = 0
 		return nil
 	}
-
-	index++
-
-CREATE:
-	path = filepath.Join(r.dir, prefix+strconv.Itoa(index)+suffix)
-	if r.w, err = os.Create(path); err != nil {
-		return err
-	}
-
-	r.wSize = 0
-	return nil
 }
 
 func (r *rotate) Write(buf []byte) (int, error) {

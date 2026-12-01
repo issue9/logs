@@ -11,6 +11,8 @@ import (
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/localeutil"
+
+	"github.com/issue9/logs/v8/buffer"
 )
 
 // 主要用于限制 Logger 和 Record 的函数类型
@@ -30,8 +32,8 @@ type output interface {
 	Printf(string, ...any)
 	DepthPrintf(int, string, ...any)
 
-	Buffer(BufferFunc)
-	DepthBuffer(int, BufferFunc)
+	Buffer(buffer.BufferFunc)
+	DepthBuffer(int, buffer.BufferFunc)
 }
 
 var (
@@ -50,7 +52,7 @@ func TestLogger_location(t *testing.T) {
 	l.ERROR().NewRecord().With("k1", "v1").
 		Printf("Record.Printf") // 位置记录此行
 	val := buf.String()
-	a.Contains(val, "logger_test.go:51").
+	a.Contains(val, "logger_test.go:53").
 		Contains(val, "k1=v1").
 		Contains(val, "Record.Printf")
 
@@ -58,14 +60,14 @@ func TestLogger_location(t *testing.T) {
 	buf.Reset()
 	l.ERROR().Printf("Logs.%s", "Errorf")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:59").
+	a.Contains(val, "logger_test.go:61").
 		Contains(val, "Logs.Errorf")
 
 	// Logger
 	buf.Reset()
 	l.ERROR().Print("logger.Print")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:66").
+	a.Contains(val, "logger_test.go:68").
 		Contains(val, "logger.Print")
 
 	buf.Reset()
@@ -106,7 +108,7 @@ func TestLogger_New(t *testing.T) {
 	a.Contains(buf.String(), "err1").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
-		Contains(buf.String(), "logger_test.go:105")
+		Contains(buf.String(), "logger_test.go:107")
 
 	buf.Reset()
 	err.NewRecord().With("k2", "v2").Printf("err2")
@@ -173,7 +175,7 @@ func TestLogger_LogLogger(t *testing.T) {
 
 	info := l.INFO().LogLogger()
 	info.Print("abc")
-	a.Contains(buf.String(), "logger_test.go:175") // 行数是否正确
+	a.Contains(buf.String(), "logger_test.go:177") // 行数是否正确
 
 	// Enable 未设置 LevelWarn
 	buf.Reset()

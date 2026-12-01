@@ -14,6 +14,8 @@ import (
 	"sync"
 
 	"github.com/issue9/term/v3/colors"
+
+	"github.com/issue9/logs/v8/buffer"
 )
 
 // Handler 日志后端的处理接口
@@ -87,7 +89,7 @@ func (h *textHandler) Free() {
 }
 
 func (h *textHandler) handle(e *Record) error {
-	buf := NewBuffer(h.detail)
+	buf := buffer.New(h.detail)
 	defer buf.Free()
 
 	buf.AppendBytes(h.level...)
@@ -119,7 +121,7 @@ func (h *textHandler) handle(e *Record) error {
 }
 
 func (h *textHandler) New(detail bool, lv Level, attrs []Attr) Handler {
-	buf := NewBuffer(false)
+	buf := buffer.New(false)
 	defer buf.Free()
 
 	buf.AppendBytes(h.attrs...)
@@ -136,7 +138,7 @@ func (h *textHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 	return hh
 }
 
-func (h *textHandler) buildAttrs(b *Buffer, attrs []Attr) {
+func (h *textHandler) buildAttrs(b *buffer.Buffer, attrs []Attr) {
 	for _, p := range attrs {
 		b.AppendBytes(' ').AppendString(p.K).AppendBytes('=')
 		switch v := p.V.(type) {
@@ -208,7 +210,7 @@ func (h *jsonHandler) Free() {
 }
 
 func (h *jsonHandler) Handle(e *Record) {
-	b := NewBuffer(h.detail)
+	b := buffer.New(h.detail)
 	defer b.Free()
 
 	b.AppendBytes('{')
@@ -217,10 +219,10 @@ func (h *jsonHandler) Handle(e *Record) {
 
 	b.AppendString(`"message":`)
 
-	tmp := NewBuffer(b.Detail())
+	tmp := buffer.New(b.Detail())
 	e.AppendMessage(tmp)
 	b.Modify(func(data []byte) []byte {
-		data, _ = jsontext.AppendQuote(data, tmp.data)
+		data, _ = jsontext.AppendQuote(data, tmp.Bytes())
 		return data
 	})
 
@@ -229,7 +231,7 @@ func (h *jsonHandler) Handle(e *Record) {
 		tmp.Reset(b.Detail())
 		e.AppendCreated(tmp)
 		b.Modify(func(data []byte) []byte {
-			data, _ = jsontext.AppendQuote(data, tmp.data)
+			data, _ = jsontext.AppendQuote(data, tmp.Bytes())
 			return data
 		})
 	}
@@ -239,7 +241,7 @@ func (h *jsonHandler) Handle(e *Record) {
 		tmp.Reset(b.Detail())
 		e.AppendLocation(tmp)
 		b.Modify(func(data []byte) []byte {
-			data, _ = jsontext.AppendQuote(data, tmp.data)
+			data, _ = jsontext.AppendQuote(data, tmp.Bytes())
 			return data
 		})
 	}
@@ -270,7 +272,7 @@ func (h *jsonHandler) Handle(e *Record) {
 }
 
 func (h *jsonHandler) New(detail bool, lv Level, attrs []Attr) Handler {
-	buf := NewBuffer(false)
+	buf := buffer.New(false)
 	defer buf.Free()
 
 	if len(h.attrs) > 0 {
@@ -294,7 +296,7 @@ func (h *jsonHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 
 }
 
-func (h *jsonHandler) buildAttr(b *Buffer, attrs []Attr) {
+func (h *jsonHandler) buildAttr(b *buffer.Buffer, attrs []Attr) {
 	for i, p := range attrs {
 		if i > 0 {
 			b.AppendBytes(',')
@@ -421,7 +423,7 @@ func (h *termHandler) New(detail bool, lv Level, attrs []Attr) Handler {
 		panic("无效的参数 lv")
 	}
 
-	b := NewBuffer(false)
+	b := buffer.New(false)
 	defer b.Free()
 	h.buildAttrs(b, attrs)
 

@@ -8,6 +8,8 @@ import (
 	"context"
 	"log/slog"
 	"runtime"
+
+	"github.com/issue9/logs/v8/buffer"
 )
 
 func slog2Logs(lv slog.Level) Level {
@@ -61,9 +63,9 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	rr := l.NewRecord()
 	if h.l.createdFormat != "" {
-		rr.AppendCreated = func(b *Buffer) { b.AppendTime(r.Time, h.l.createdFormat) }
+		rr.AppendCreated = func(b *buffer.Buffer) { b.AppendTime(r.Time, h.l.createdFormat) }
 	}
-	rr.AppendMessage = func(b *Buffer) { b.AppendString(r.Message) }
+	rr.AppendMessage = func(b *buffer.Buffer) { b.AppendString(r.Message) }
 
 	for _, attr := range h.attrs {
 		appendSlogAttr(rr, attr.prefix, attr.key, attr.val)
@@ -75,7 +77,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	if r.PC != 0 {
 		f, _ := runtime.CallersFrames([]uintptr{r.PC}).Next()
-		rr.AppendLocation = func(b *Buffer) {
+		rr.AppendLocation = func(b *buffer.Buffer) {
 			b.AppendString(f.File).AppendBytes(':').AppendInt(int64(f.Line), 10)
 		}
 	}

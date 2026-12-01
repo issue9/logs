@@ -14,6 +14,8 @@ import (
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/term/v3/colors"
+
+	"github.com/issue9/logs/v8/buffer"
 )
 
 type (
@@ -34,10 +36,10 @@ func (o marshalErrObject) MarshalJSON() ([]byte, error) {
 }
 
 func initRecord(e *Record, now time.Time) {
-	e.AppendMessage = func(b *Buffer) { b.AppendString("msg") }
-	e.AppendLocation = func(b *Buffer) { b.AppendString("path.go:20") }
+	e.AppendMessage = func(b *buffer.Buffer) { b.AppendString("msg") }
+	e.AppendLocation = func(b *buffer.Buffer) { b.AppendString("path.go:20") }
 	if !now.IsZero() {
-		e.AppendCreated = func(b *Buffer) { b.AppendTime(now, e.logger.options.createdFormat) }
+		e.AppendCreated = func(b *buffer.Buffer) { b.AppendTime(now, e.logger.options.createdFormat) }
 	}
 	e.Attrs = []Attr{
 		{K: "k1", V: "v1"},

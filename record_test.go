@@ -17,6 +17,8 @@ import (
 	"golang.org/x/text/message"
 	"golang.org/x/text/message/catalog"
 	"golang.org/x/xerrors"
+
+	"github.com/issue9/logs/v8/buffer"
 )
 
 type err struct {
@@ -42,10 +44,10 @@ func TestRecord_location(t *testing.T) {
 	a.Empty(e.AppendLocation)
 
 	e.String("msg")
-	b := NewBuffer(false)
+	b := buffer.New(false)
 	defer b.Free()
 	e.AppendLocation(b)
-	a.True(strings.HasSuffix(string(b.data), "record_test.go:44"), string(b.data))
+	a.True(strings.HasSuffix(string(b.Bytes()), "record_test.go:46"), string(b.Bytes()))
 }
 
 func TestRecord_Error(t *testing.T) {
@@ -58,7 +60,7 @@ func TestRecord_Error(t *testing.T) {
 		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
-		a.True(strings.Contains(buf.String(), "record_test.go:60"), buf.String())
+		a.True(strings.Contains(buf.String(), "record_test.go:62"), buf.String())
 	})
 
 	err2 := &err{err: err1}

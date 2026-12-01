@@ -11,6 +11,7 @@ import (
 
 	"github.com/issue9/localeutil"
 
+	"github.com/issue9/logs/v8/buffer"
 	"github.com/issue9/logs/v8/writers"
 )
 
@@ -149,13 +150,13 @@ func (l *Logger) DepthPrintf(depth int, format string, v ...any) {
 // Buffer 自定义输出
 //
 // 当需要输出一大段自定义的内容时，可以采用此方法。
-func (l *Logger) Buffer(f BufferFunc) {
+func (l *Logger) Buffer(f buffer.BufferFunc) {
 	if l.IsEnable() {
 		l.NewRecord().DepthBuffer(1, f)
 	}
 }
 
-func (l *Logger) DepthBuffer(depth int, f BufferFunc) {
+func (l *Logger) DepthBuffer(depth int, f buffer.BufferFunc) {
 	if l.IsEnable() {
 		l.NewRecord().DepthBuffer(depth+1, f)
 	}

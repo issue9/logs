@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
-package logs
+// Package buffer 提供针对 []byte 的复用对象
+package buffer
 
 import (
 	"fmt"
@@ -11,9 +12,7 @@ import (
 	"time"
 )
 
-var buffersPool = &sync.Pool{New: func() any {
-	return &Buffer{data: make([]byte, 0, 256)}
-}}
+var buffersPool = &sync.Pool{New: func() any { return &Buffer{data: make([]byte, 0, 256)} }}
 
 // Buffer []byte 复用对象池
 //
@@ -28,10 +27,10 @@ type Buffer struct {
 // BufferFunc 定义修改 [Buffer] 的方法
 type BufferFunc = func(*Buffer)
 
-// NewBuffer 声明 [Buffer] 对象
+// New 声明 [Buffer] 对象
 //
 // detail 是否打印错误信息的调用堆栈；
-func NewBuffer(detail bool) *Buffer { return buffersPool.Get().(*Buffer).Reset(detail) }
+func New(detail bool) *Buffer { return buffersPool.Get().(*Buffer).Reset(detail) }
 
 func (w *Buffer) Reset(detail bool) *Buffer {
 	w.isFree = false

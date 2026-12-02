@@ -17,11 +17,11 @@ import (
 
 func TestTextHandler(t *testing.T) {
 	a := assert.New(t, false)
-
+	layout := logs.DateMilliLayout
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewText(buf), logs.WithCreated(layout), logs.WithLocation(true))
+	l := logs.New(NewText(buf, layout), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -31,7 +31,7 @@ func TestTextHandler(t *testing.T) {
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
 	b3 := new(bytes.Buffer)
-	l = logs.New(NewText(io.MultiWriter(b1, b2, b3)), logs.WithCreated(layout), logs.WithLocation(true))
+	l = logs.New(NewText(io.MultiWriter(b1, b2, b3), layout), logs.WithCreated(true), logs.WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -43,7 +43,7 @@ func TestTextHandler(t *testing.T) {
 	// Handler.New
 
 	buf.Reset()
-	h := NewText(buf)
+	h := NewText(buf, layout)
 	l = logs.New(h, logs.WithLocation(true), logs.WithDetail(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})

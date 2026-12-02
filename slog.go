@@ -62,8 +62,8 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	l := h.logs.Logger(slog2Logs(r.Level))
 
 	rr := l.NewRecord()
-	if h.logs.Options().CreatedFormat() != "" {
-		rr.AppendCreated = func(b *buffer.Buffer) { b.AppendTime(r.Time, h.logs.Options().CreatedFormat()) }
+	if h.logs.Options().Created() {
+		rr.Created = r.Time
 	}
 	rr.AppendMessage = func(b *buffer.Buffer) { b.AppendString(r.Message) }
 

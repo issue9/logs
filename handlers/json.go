@@ -10,6 +10,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -28,8 +29,6 @@ type jsonHandler struct {
 }
 
 // NewJSON 返回将 [logs.Record] 以 JSON 的形式写入 w 的对象
-//
-// NOTE: 如果向 w 输出内容时出错，panic。
 func NewJSON(w io.Writer) logs.Handler {
 	h := jsonPool.Get().(*jsonHandler)
 	h.w = writers.Lock(w)
@@ -64,14 +63,8 @@ func (h *jsonHandler) Handle(e *logs.Record) error {
 		return data
 	})
 
-	if e.AppendCreated != nil {
-		b.AppendString(`,"created":`)
-		tmp.Reset(b.Detail())
-		e.AppendCreated(tmp)
-		b.Modify(func(data []byte) []byte {
-			data, _ = jsontext.AppendQuote(data, tmp.Bytes())
-			return data
-		})
+	if e.Options().Created() {
+		b.AppendString(`,"created":"`).AppendTime(e.Created, time.RFC3339).AppendBytes('"')
 	}
 
 	if e.AppendLocation != nil {

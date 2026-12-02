@@ -17,7 +17,7 @@ func TestMerge(t *testing.T) {
 
 	textBuf := new(bytes.Buffer)
 	jsonBuf := new(bytes.Buffer)
-	w := Merge(NewText(textBuf), NewJSON(jsonBuf))
+	w := Merge(NewText(textBuf, ""), NewJSON(jsonBuf))
 
 	l := logs.New(w)
 	l.WARN().Printf("warnf test")

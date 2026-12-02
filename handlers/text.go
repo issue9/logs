@@ -8,6 +8,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -19,18 +20,22 @@ var textPool = &sync.Pool{New: func() any { return &textHandler{} }}
 type textHandler struct {
 	w io.Writer // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
 
-	attrs  []byte // 预编译的属性值
-	level  []byte // 预处理的 level 内容
-	detail bool
-	isFree bool
+	timeLayout string // 时间显示格式
+	attrs      []byte // 预编译的属性值
+	level      []byte // 预处理的 level 内容
+	detail     bool
+	isFree     bool
 }
 
 // NewText 返回将 [logs.Record] 以普通文本的形式写入 w 的对象
-//
-// NOTE: 如果向 w 输出内容时出错，panic。
-func NewText(w io.Writer) logs.Handler {
+func NewText(w io.Writer, timeLayout string) logs.Handler {
+	if timeLayout == "" {
+		timeLayout = time.RFC3339
+	}
+
 	h := textPool.Get().(*textHandler)
 	h.w = writers.Lock(w)
+	h.timeLayout = timeLayout
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
 	h.detail = false
@@ -47,6 +52,7 @@ func (h *textHandler) Free() {
 	}
 }
 
+// 同时用于 texthandler 和 termHandler，两种显示的时间格式可能不同。
 func (h *textHandler) handle(e *logs.Record) error {
 	buf := buffer.New(h.detail)
 	defer buf.Free()
@@ -54,8 +60,8 @@ func (h *textHandler) handle(e *logs.Record) error {
 	buf.AppendBytes(h.level...)
 
 	var indent byte = ' '
-	if e.AppendCreated != nil {
-		buf.AppendBytes(' ').AppendFunc(e.AppendCreated)
+	if e.Options().Created() {
+		buf.AppendBytes(' ').AppendTime(e.Created, h.timeLayout)
 		indent = '\t'
 	}
 
@@ -86,6 +92,7 @@ func (h *textHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Ha
 
 	hh := textPool.Get().(*textHandler)
 	hh.w = h.w
+	hh.timeLayout = h.timeLayout
 	hh.attrs = slices.Clone(buf.Bytes())
 	buf.Reset(false)
 	hh.level = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())

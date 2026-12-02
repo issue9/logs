@@ -19,11 +19,11 @@ import (
 
 func TestJSONHandler(t *testing.T) {
 	a := assert.New(t, false)
-	layout := logs.MilliLayout
+	layout := time.RFC3339
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewJSON(buf), logs.WithCreated(layout), logs.WithLocation(true))
+	l := logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject(`m"1`))
@@ -32,7 +32,7 @@ func TestJSONHandler(t *testing.T) {
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
-	l = logs.New(NewJSON(io.MultiWriter(b1, b2)), logs.WithCreated(layout), logs.WithLocation(true))
+	l = logs.New(NewJSON(io.MultiWriter(b1, b2)), logs.WithCreated(true), logs.WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -43,18 +43,18 @@ func TestJSONHandler(t *testing.T) {
 	// error
 
 	buf.Reset()
-	l = logs.New(NewJSON(buf), logs.WithCreated(layout), logs.WithLocation(true))
+	l = logs.New(NewJSON(buf), logs.WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2"))
 	l.WARN().Handler().Handle(e)
 	// 引入 json/v2 之后，错误信息会随机显示不同的？
-	a.True(strings.HasPrefix(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json:`))
+	a.True(strings.HasPrefix(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"},{"m2":"Err(json:`))
 
 	// error 类型的属性输出其 Error()
 
 	buf.Reset()
-	l = logs.New(NewJSON(buf), logs.WithCreated(layout), logs.WithLocation(true))
+	l = logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("e1", errors.New("boom"))

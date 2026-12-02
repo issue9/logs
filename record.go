@@ -22,10 +22,10 @@ type (
 	//
 	// NOTE: 该对象只能由 [Logger.NewRecord] 生成。
 	Record struct {
-		// AppendCreated 添加字符串类型的日志创建时间
+		// Created 生成日志的时间
 		//
-		// 可能为空，根据 [Options.CreatedFormat] 是否为空决定。
-		AppendCreated buffer.BufferFunc
+		// 零值也是有效的值，需要根据 [Options.Created] 决定当前值是否有效。
+		Created time.Time
 
 		// AppendMessage 向日志中添加字符串类型的日志消息
 		//
@@ -58,7 +58,7 @@ func (l *Logger) NewRecord() *Record {
 	}
 	e.AppendLocation = nil
 	e.AppendMessage = nil
-	e.AppendCreated = nil
+	e.Created = time.Time{}
 	e.logger = l
 	e.isFree = false
 
@@ -67,14 +67,13 @@ func (l *Logger) NewRecord() *Record {
 
 // depth 表示调用此方法的位置；
 func (e *Record) initLocationCreated(depth int) {
-	if e.logger.options.HasLocation() {
+	if e.Options().Location() {
 		_, p, l, _ := runtime.Caller(depth + 2)
 		e.AppendLocation = func(b *buffer.Buffer) { b.AppendString(p).AppendBytes(':').AppendInt(int64(l), 10) }
 	}
 
-	if e.logger.options.createdFormat != "" {
-		t := time.Now() // 必须是当前时间，而不是放在 AppendCreated 中获取的时间。
-		e.AppendCreated = func(b *buffer.Buffer) { b.AppendTime(t, e.logger.options.createdFormat) }
+	if e.Options().Created() {
+		e.Created = time.Now() // 必须在当前方法中生成时间，NewRecord 可能相较 DepthXX() 方法的调用不在同一个时间段。
 	}
 
 	e.output()
@@ -207,10 +206,13 @@ func (e *Record) DepthBuffer(depth int, f buffer.BufferFunc) {
 
 func (e *Record) output() {
 	if err := e.logger.Handler().Handle(e); err != nil {
-		// TODO
+		e.logger.Options().errhandler(err)
 	}
 	e.free()
 }
+
+// Options 获取全局的配置项
+func (e *Record) Options() *Options { return e.logger.Options() }
 
 func (e *Record) free() {
 	if !e.isFree && len(e.Attrs) < 32 {

@@ -27,14 +27,14 @@ type ErrorHandler = func(error)
 
 // Options 日志的全局设置对象
 type Options struct {
-	levels        uint8
-	location      bool
-	detail        bool
-	createdFormat string
-	printer       *localeutil.Printer
-	rawAttrs      map[string]any
-	slog          bool
-	errhandler    ErrorHandler
+	levels     uint8
+	location   bool
+	detail     bool
+	created    bool
+	slog       bool
+	printer    *localeutil.Printer
+	rawAttrs   map[string]any
+	errhandler ErrorHandler
 }
 
 type Option func(*Options)
@@ -109,29 +109,23 @@ func WithAttrs(attrs map[string]any) Option {
 // 如果将 err 传递给 [Logger.Printf] 和 [Record.Printf] 等方法，则遵照 [fmt.Appendf] 进行处理。
 func WithDetail(v bool) Option { return func(l *Options) { l.detail = v } }
 
-// WithCreated 指定日期的格式
-//
-// 如果 layout 为空将会禁用日期显示。
-func WithCreated(layout string) Option { return func(o *Options) { o.createdFormat = layout } }
+// WithCreated 是否需要显示日期
+func WithCreated(v bool) Option { return func(o *Options) { o.created = v } }
 
 // WithLocation 是否显示定位信息
 func WithLocation(v bool) Option { return func(o *Options) { o.location = v } }
 
-// HasLocation 是否包含定位信息
-func (o *Options) HasLocation() bool { return o.location }
+// Location 是否包含定位信息
+func (o *Options) Location() bool { return o.location }
 
-// CreatedFormat created 的时间格式
-//
-// 如果返回空值，表示禁用在日志中显示时间信息。
-func (o *Options) CreatedFormat() string { return o.createdFormat }
+// CreatedFormat 是否会生成时间
+func (o *Options) Created() bool { return o.created }
 
 // SetLocation 设置是否输出位置信息
 func (o *Options) SetLocation(v bool) { o.location = v }
 
-// SetCreated 指定日期的格式
-//
-// 如果 v 为空将会禁用日期显示。
-func (o *Options) SetCreated(v string) { o.createdFormat = v }
+// SetCreated 是否显示日期
+func (o *Options) SetCreated(v bool) { o.created = v }
 
 // SetLocale 改变本地化对象
 func (o *Options) SetLocale(p *localeutil.Printer) { o.printer = p }

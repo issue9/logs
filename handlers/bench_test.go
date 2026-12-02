@@ -17,8 +17,8 @@ import (
 func BenchmarkLogs_New(b *testing.B) {
 	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, NewNop()) })
 	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, NewJSON(&bytes.Buffer{})) })
-	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, NewText(&bytes.Buffer{})) })
-	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, NewTerm(&bytes.Buffer{}, nil)) })
+	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, NewText(&bytes.Buffer{}, "")) })
+	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, NewTerm(&bytes.Buffer{}, nil, "")) })
 }
 
 func benchmarkLogs_New(b *testing.B, h logs.Handler) {
@@ -67,11 +67,11 @@ func benchmarkLogs_New(b *testing.B, h logs.Handler) {
 	})
 }
 
-func BenchmarkNewText(b *testing.B) { benchHandler(NewText(new(bytes.Buffer)), b) }
+func BenchmarkNewText(b *testing.B) { benchHandler(NewText(new(bytes.Buffer), ""), b) }
 
 func BenchmarkNewJSON(b *testing.B) { benchHandler(NewJSON(new(bytes.Buffer)), b) }
 
-func BenchmarkNewTerm(b *testing.B) { benchHandler(NewTerm(new(bytes.Buffer), nil), b) }
+func BenchmarkNewTerm(b *testing.B) { benchHandler(NewTerm(new(bytes.Buffer), nil, ""), b) }
 
 func benchHandler(h logs.Handler, b *testing.B) {
 	l := logs.New(h)

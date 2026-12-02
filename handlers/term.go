@@ -36,11 +36,13 @@ var defaultTermColors = map[logs.Level]colors.Color{
 // w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，
 // 如果是其它的实现者则会带控制字符一起输出；
 // foreColors 表示各类别信息的字符颜色，背景始终是默认色，未指定的颜色会从 [defaultTermColors] 获取；
-//
-// NOTE: 如果向 w 输出内容时出错，将会导致 panic。
-func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color) logs.Handler {
+func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout string) logs.Handler {
 	if w == nil {
 		panic("参数 w 不能为空")
+	}
+
+	if timeLayout == "" {
+		timeLayout = logs.MilliLayout
 	}
 
 	levels := &[logs.LevelFatal + 1][]byte{}
@@ -53,6 +55,7 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color) logs.Handler {
 
 	h := termPool.Get().(*termHandler)
 	h.w = writers.Lock(w)
+	h.timeLayout = timeLayout
 	h.levels = levels
 	h.attrs = h.attrs[:0]
 	h.level = nil
@@ -81,6 +84,7 @@ func (h *termHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Ha
 
 	hh := termPool.Get().(*termHandler)
 	hh.w = h.w
+	hh.timeLayout = h.timeLayout
 	hh.attrs = append(hh.attrs[:0], h.attrs...)
 	hh.attrs = append(hh.attrs, b.Bytes()...)
 	hh.level = (*h.levels)[lv]

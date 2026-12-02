@@ -17,14 +17,13 @@ import (
 
 func TestTermHandler(t *testing.T) {
 	a := assert.New(t, false)
-
-	a.PanicString(func() { NewTerm(nil, nil) }, "参数 w 不能为空")
-
-	layout := logs.MilliLayout
+	layout := time.TimeOnly
 	now := time.Now()
 
+	a.PanicString(func() { NewTerm(nil, nil, layout) }, "参数 w 不能为空")
+
 	buf := new(bytes.Buffer)
-	l := logs.New(NewTerm(buf, nil), logs.WithCreated(layout), logs.WithLocation(true))
+	l := logs.New(NewTerm(buf, nil, layout), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -34,7 +33,7 @@ func TestTermHandler(t *testing.T) {
 	// Handler.New
 
 	buf.Reset()
-	h := NewTerm(buf, nil)
+	h := NewTerm(buf, nil, layout)
 	l = logs.New(h, logs.WithLocation(true), logs.WithDetail(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})
@@ -50,7 +49,7 @@ func TestTermHandler(t *testing.T) {
 	a.Equal(buf.String(), "[\033[33;49mWARN\033[0m] path.go:20\tmsg attr1=3.51 a1=5 a2=8 k1=v1 k2=v2\n")
 
 	buf.Reset()
-	l = logs.New(NewTerm(buf, map[logs.Level]colors.Color{logs.LevelInfo: colors.Blue}))
+	l = logs.New(NewTerm(buf, map[logs.Level]colors.Color{logs.LevelInfo: colors.Blue}, layout))
 	l.INFO().String("custom color")
 	a.Equal(buf.String(), "[\033[34;49mINFO\033[0m] custom color\n")
 }

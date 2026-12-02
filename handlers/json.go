@@ -67,10 +67,11 @@ func (h *jsonHandler) Handle(e *logs.Record) error {
 		b.AppendString(`,"created":"`).AppendTime(e.Created, time.RFC3339).AppendBytes('"')
 	}
 
-	if e.AppendLocation != nil {
+	if e.Options().Location() {
 		b.AppendString(`,"path":`)
+
 		tmp.Reset(b.Detail())
-		e.AppendLocation(tmp)
+		tmp.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
 		b.Modify(func(data []byte) []byte {
 			data, _ = jsontext.AppendQuote(data, tmp.Bytes())
 			return data

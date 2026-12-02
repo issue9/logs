@@ -43,12 +43,12 @@ func TestRecord_location(t *testing.T) {
 
 	e := l.NewRecord()
 	a.NotNil(e)
-	a.Empty(e.AppendLocation)
+	a.Empty(e.Path).Zero(e.Line)
 
 	e.String("msg")
 	b := buffer.New(false)
 	defer b.Free()
-	e.AppendLocation(b)
+	b.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
 	a.True(strings.HasSuffix(string(b.Bytes()), "record_test.go:48"), string(b.Bytes()))
 }
 

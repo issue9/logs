@@ -65,8 +65,8 @@ func (h *textHandler) handle(e *logs.Record) error {
 		indent = '\t'
 	}
 
-	if e.AppendLocation != nil {
-		buf.AppendBytes(' ').AppendFunc(e.AppendLocation)
+	if e.Options().Location() {
+		buf.AppendBytes(' ').AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
 		indent = '\t'
 	}
 

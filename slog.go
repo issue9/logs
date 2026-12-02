@@ -77,9 +77,8 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	if r.PC != 0 {
 		f, _ := runtime.CallersFrames([]uintptr{r.PC}).Next()
-		rr.AppendLocation = func(b *buffer.Buffer) {
-			b.AppendString(f.File).AppendBytes(':').AppendInt(int64(f.Line), 10)
-		}
+		rr.Path = f.File
+		rr.Line = f.Line
 	}
 
 	rr.output()

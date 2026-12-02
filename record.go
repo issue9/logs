@@ -27,15 +27,20 @@ type (
 		// 零值也是有效的值，需要根据 [Options.Created] 决定当前值是否有效。
 		Created time.Time
 
+		// 抛出日志的位置
+		//
+		// 由 [Options.Location] 决定该值是否有效
+		Path string
+
+		// 抛出日志的行数
+		//
+		// 由 [Options.Location] 决定该值是否有效
+		Line int
+
 		// AppendMessage 向日志中添加字符串类型的日志消息
 		//
 		// 这是每一条日志的主消息，不会为空。
 		AppendMessage buffer.BufferFunc
-
-		// AppendLocation 添加字符串类型的日志触发位置信息
-		//
-		// 可能为空，根据 [Options.HasLocation] 决定。
-		AppendLocation buffer.BufferFunc
 
 		// Attrs 由 [Record.With] 添加额外的数据
 		Attrs []Attr
@@ -56,7 +61,8 @@ func (l *Logger) NewRecord() *Record {
 	if e.Attrs != nil {
 		e.Attrs = e.Attrs[:0]
 	}
-	e.AppendLocation = nil
+	e.Path = ""
+	e.Line = 0
 	e.AppendMessage = nil
 	e.Created = time.Time{}
 	e.logger = l
@@ -69,7 +75,8 @@ func (l *Logger) NewRecord() *Record {
 func (e *Record) initLocationCreated(depth int) {
 	if e.Options().Location() {
 		_, p, l, _ := runtime.Caller(depth + 2)
-		e.AppendLocation = func(b *buffer.Buffer) { b.AppendString(p).AppendBytes(':').AppendInt(int64(l), 10) }
+		e.Path = p
+		e.Line = l
 	}
 
 	if e.Options().Created() {

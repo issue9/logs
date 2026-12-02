@@ -32,7 +32,8 @@ func (o marshalErrObject) MarshalJSON() ([]byte, error) {
 
 func initRecord(e *logs.Record, now time.Time) {
 	e.AppendMessage = func(b *buffer.Buffer) { b.AppendString("msg") }
-	e.AppendLocation = func(b *buffer.Buffer) { b.AppendString("path.go:20") }
+	e.Path = "path.go"
+	e.Line = 20
 	if !now.IsZero() {
 		e.Created = now
 	}

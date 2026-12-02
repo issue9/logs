@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package logs
+package logs_test
 
 import (
 	"bytes"
@@ -10,13 +10,16 @@ import (
 	"testing"
 
 	"github.com/issue9/assert/v6"
+
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
 )
 
 func TestLogs_WithStd(t *testing.T) {
 	a := assert.New(t, false)
 
 	buf := new(bytes.Buffer)
-	New(NewTextHandler(buf), WithLocation(true), WithCreated(MilliLayout), WithStd(true))
+	logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MilliLayout), logs.WithStd(true))
 
 	slog.Error("error", "a1", "v1")
 	a.Contains(buf.String(), "error").Contains(buf.String(), "a1=v1")
@@ -36,22 +39,6 @@ func TestLogs_WithStd(t *testing.T) {
 	a.Contains(buf.String(), "g1.g2.attr3=val3")
 }
 
-func TestSlogLevel(t *testing.T) {
-	a := assert.New(t, false)
-
-	a.Equal(slog2Logs(slog.LevelDebug-1), LevelDebug).
-		Equal(slog2Logs(slog.LevelDebug), LevelDebug).
-		Equal(slog2Logs(slog.LevelInfo-1), LevelDebug).
-		Equal(slog2Logs(slog.LevelInfo), LevelInfo).
-		Equal(slog2Logs(slog.LevelInfo+1), LevelTrace).
-		Equal(slog2Logs(slog.LevelInfo+2), LevelTrace).
-		Equal(slog2Logs(slog.LevelWarn), LevelWarn).
-		Equal(slog2Logs(slog.LevelWarn+1), LevelWarn).
-		Equal(slog2Logs(slog.LevelError), LevelError).
-		Equal(slog2Logs(slog.LevelError+1), LevelFatal).
-		Equal(slog2Logs(slog.LevelError+10), LevelFatal)
-}
-
 type testSlogValuer struct{}
 
 func (testSlogValuer) LogValue() slog.Value { return slog.StringValue("resolved") }
@@ -59,7 +46,7 @@ func (testSlogValuer) LogValue() slog.Value { return slog.StringValue("resolved"
 func TestSLogHandler_GroupAttr(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
+	l := logs.New(handlers.NewText(buf))
 	sl := slog.New(l.SLogHandler())
 
 	// slog.Group 属性按前缀展开，支持嵌套
@@ -82,7 +69,7 @@ func TestSLogHandler_GroupAttr(t *testing.T) {
 func TestSLogHandler_LogValuer(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
+	l := logs.New(handlers.NewText(buf))
 
 	slog.New(l.SLogHandler()).Info("msg", "v", testSlogValuer{})
 	a.Contains(buf.String(), "v=resolved")
@@ -91,7 +78,7 @@ func TestSLogHandler_LogValuer(t *testing.T) {
 func TestSLogHandler_JSON(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewJSONHandler(buf))
+	l := logs.New(handlers.NewJSON(buf))
 
 	slog.New(l.SLogHandler()).Info("msg",
 		"v", testSlogValuer{},

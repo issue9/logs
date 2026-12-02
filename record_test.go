@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package logs
+package logs_test
 
 import (
 	"bytes"
@@ -18,7 +18,9 @@ import (
 	"golang.org/x/text/message/catalog"
 	"golang.org/x/xerrors"
 
+	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers"
 )
 
 type err struct {
@@ -37,7 +39,7 @@ func (e *err) FormatError(p xerrors.Printer) error {
 
 func TestRecord_location(t *testing.T) {
 	a := assert.New(t, false)
-	l := New(NewTextHandler(io.Discard), WithLocation(true), WithCreated(MicroLayout)).DEBUG()
+	l := logs.New(handlers.NewText(io.Discard), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout)).DEBUG()
 
 	e := l.NewRecord()
 	a.NotNil(e)
@@ -47,7 +49,7 @@ func TestRecord_location(t *testing.T) {
 	b := buffer.New(false)
 	defer b.Free()
 	e.AppendLocation(b)
-	a.True(strings.HasSuffix(string(b.Bytes()), "record_test.go:46"), string(b.Bytes()))
+	a.True(strings.HasSuffix(string(b.Bytes()), "record_test.go:48"), string(b.Bytes()))
 }
 
 func TestRecord_Error(t *testing.T) {
@@ -57,30 +59,30 @@ func TestRecord_Error(t *testing.T) {
 
 	t.Run("error", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
-		a.True(strings.Contains(buf.String(), "record_test.go:62"), buf.String())
+		a.True(strings.Contains(buf.String(), "record_test.go:64"), buf.String())
 	})
 
 	err2 := &err{err: err1}
 	t.Run("xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\n\n"), buf.String())
 	})
 
 	t.Run("xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\nerror\n"), buf.String())
 	})
 
 	t.Run("2*xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true))
 		l.WARN().Error(&err{err: err2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\nerror\n"), buf.String())
 	})
@@ -88,7 +90,7 @@ func TestRecord_Error(t *testing.T) {
 	lerr1 := localeutil.Error("loc err")
 	t.Run("locale without catalog", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
 	})
@@ -96,7 +98,7 @@ func TestRecord_Error(t *testing.T) {
 	lerr2 := &err{err: lerr1}
 	t.Run("xerrors>locale without catalog", func(*testing.T) {
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
 	})
@@ -107,7 +109,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "cn\n"), buf.String())
 	})
@@ -118,7 +120,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "root\ncn\n"), buf.String())
 	})
@@ -129,7 +131,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout), WithDetail(true), WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(&err{err: lerr2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\ncn\n"), buf.String())
 	})

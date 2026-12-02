@@ -8,6 +8,7 @@ import (
 	"encoding"
 	"encoding/json/v2"
 	"fmt"
+	"log/slog"
 	"testing"
 
 	"github.com/issue9/assert/v6"
@@ -54,4 +55,20 @@ func TestLevel_UnmarshalText(t *testing.T) {
 
 	l = LevelWarn
 	a.Error(json.Unmarshal([]byte(`"not-exists"`), &l))
+}
+
+func TestSlogLevel(t *testing.T) {
+	a := assert.New(t, false)
+
+	a.Equal(slog2Logs(slog.LevelDebug-1), LevelDebug).
+		Equal(slog2Logs(slog.LevelDebug), LevelDebug).
+		Equal(slog2Logs(slog.LevelInfo-1), LevelDebug).
+		Equal(slog2Logs(slog.LevelInfo), LevelInfo).
+		Equal(slog2Logs(slog.LevelInfo+1), LevelTrace).
+		Equal(slog2Logs(slog.LevelInfo+2), LevelTrace).
+		Equal(slog2Logs(slog.LevelWarn), LevelWarn).
+		Equal(slog2Logs(slog.LevelWarn+1), LevelWarn).
+		Equal(slog2Logs(slog.LevelError), LevelError).
+		Equal(slog2Logs(slog.LevelError+1), LevelFatal).
+		Equal(slog2Logs(slog.LevelError+10), LevelFatal)
 }

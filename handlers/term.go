@@ -1,0 +1,97 @@
+// SPDX-FileCopyrightText: 2014-2026 caixw
+//
+// SPDX-License-Identifier: MIT
+
+package handlers
+
+import (
+	"fmt"
+	"io"
+	"sync"
+
+	"github.com/issue9/term/v3/colors"
+
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/writers"
+)
+
+type termHandler struct {
+	textHandler
+	levels *[logs.LevelFatal + 1][]byte // 将所有的颜色进行缓存
+}
+
+var termPool = &sync.Pool{New: func() any { return &termHandler{} }}
+
+var defaultTermColors = map[logs.Level]colors.Color{
+	logs.LevelInfo:  colors.Green,
+	logs.LevelDebug: colors.Yellow,
+	logs.LevelTrace: colors.Yellow,
+	logs.LevelWarn:  colors.Yellow,
+	logs.LevelError: colors.Red,
+	logs.LevelFatal: colors.Red,
+}
+
+// NewTerm 返回将 [logs.Record] 写入终端的对象
+//
+// w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，
+// 如果是其它的实现者则会带控制字符一起输出；
+// foreColors 表示各类别信息的字符颜色，背景始终是默认色，未指定的颜色会从 [defaultTermColors] 获取；
+//
+// NOTE: 如果向 w 输出内容时出错，将会导致 panic。
+func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color) logs.Handler {
+	if w == nil {
+		panic("参数 w 不能为空")
+	}
+
+	levels := &[logs.LevelFatal + 1][]byte{}
+	for l, cc := range defaultTermColors {
+		if c, found := foreColors[l]; found {
+			cc = c
+		}
+		levels[l] = []byte("[" + colors.Sprint(colors.Normal, cc, colors.Default, l.String()) + "]")
+	}
+
+	h := termPool.Get().(*termHandler)
+	h.w = writers.Lock(w)
+	h.levels = levels
+	h.attrs = h.attrs[:0]
+	h.level = nil
+	h.detail = false
+	h.isFree = false
+	return h
+}
+
+func (h *termHandler) Free() {
+	if !h.isFree {
+		h.isFree = true
+		termPool.Put(h)
+	}
+}
+
+func (h *termHandler) Handle(e *logs.Record) {
+	if err := h.handle(e); err != nil {
+		// 大概率是写入终端失败，直接 panic。
+		panic(fmt.Sprintf("NewTermHandler.Handle:%v\n", err))
+	}
+}
+
+func (h *termHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+	if !logs.IsValidLevel(lv) {
+		panic("无效的参数 lv")
+	}
+
+	b := buffer.New(false)
+	defer b.Free()
+	h.buildAttrs(b, attrs)
+
+	hh := termPool.Get().(*termHandler)
+	hh.w = h.w
+	hh.attrs = append(hh.attrs[:0], h.attrs...)
+	hh.attrs = append(hh.attrs, b.Bytes()...)
+	hh.level = (*h.levels)[lv]
+	hh.detail = detail
+	hh.levels = h.levels
+	hh.isFree = false
+	return hh
+}

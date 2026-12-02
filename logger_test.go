@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-package logs
+package logs_test
 
 import (
 	"bytes"
@@ -12,7 +12,9 @@ import (
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/localeutil"
 
+	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers"
 )
 
 // 主要用于限制 Logger 和 Record 的函数类型
@@ -37,22 +39,22 @@ type output interface {
 }
 
 var (
-	_ output = &Logger{}
-	_ output = &Record{}
+	_ output = &logs.Logger{}
+	_ output = &logs.Record{}
 )
 
 func TestLogger_location(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf), WithLocation(true), WithCreated(MicroLayout))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(logs.MicroLayout))
 	a.NotNil(l)
-	l.Options().Enable(LevelError)
+	l.Options().Enable(logs.LevelError)
 
 	// withOutput
 	l.ERROR().NewRecord().With("k1", "v1").
 		Printf("Record.Printf") // 位置记录此行
 	val := buf.String()
-	a.Contains(val, "logger_test.go:53").
+	a.Contains(val, "logger_test.go:55").
 		Contains(val, "k1=v1").
 		Contains(val, "Record.Printf")
 
@@ -60,14 +62,14 @@ func TestLogger_location(t *testing.T) {
 	buf.Reset()
 	l.ERROR().Printf("Logs.%s", "Errorf")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:61").
+	a.Contains(val, "logger_test.go:63").
 		Contains(val, "Logs.Errorf")
 
 	// Logger
 	buf.Reset()
 	l.ERROR().Print("logger.Print")
 	val = buf.String()
-	a.Contains(val, "logger_test.go:68").
+	a.Contains(val, "logger_test.go:70").
 		Contains(val, "logger.Print")
 
 	buf.Reset()
@@ -81,7 +83,7 @@ func TestLogger_location(t *testing.T) {
 func TestLogger_Error(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	// Record.Error
@@ -100,7 +102,7 @@ func TestLogger_Error(t *testing.T) {
 func TestLogger_New(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf), WithLocation(true), WithAttrs(map[string]any{"a1": "v1"}))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithAttrs(map[string]any{"a1": "v1"}))
 	a.NotNil(l)
 
 	err := l.ERROR().New(map[string]any{"k1": "v1"})
@@ -108,7 +110,7 @@ func TestLogger_New(t *testing.T) {
 	a.Contains(buf.String(), "err1").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
-		Contains(buf.String(), "logger_test.go:107")
+		Contains(buf.String(), "logger_test.go:109")
 
 	buf.Reset()
 	err.NewRecord().With("k2", "v2").Printf("err2")
@@ -135,19 +137,17 @@ func TestLogger_New(t *testing.T) {
 		Contains(buf.String(), "k1=v1")
 
 	buf.Reset()
-	l.Options().Enable(LevelDebug)
+	l.Options().Enable(logs.LevelDebug)
 	err = l.ERROR().New(map[string]any{"k2": "v2"})
-	r := err.NewRecord().With("k", "v")
 	a.False(l.ERROR().IsEnable()).
 		False(err.IsEnable()).
-		False(r.isEnable()).
 		Empty(buf.String())
 }
 
 func TestLogger_String(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := New(NewTextHandler(buf))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	// Record.String
@@ -166,10 +166,10 @@ func TestLogger_String(t *testing.T) {
 func TestLogger_LogLogger(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	w := NewTextHandler(buf)
-	l := New(w, WithCreated(MicroLayout), WithLocation(true))
+	w := handlers.NewText(buf)
+	l := logs.New(w, logs.WithCreated(logs.MicroLayout), logs.WithLocation(true))
 	a.NotNil(l)
-	l.Options().Enable(LevelInfo, LevelError)
+	l.Options().Enable(logs.LevelInfo, logs.LevelError)
 
 	// logger.LogLogger
 

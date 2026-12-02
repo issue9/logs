@@ -11,6 +11,6 @@ type nopHandler struct{}
 var nop = &nopHandler{}
 
 func NewNop() logs.Handler                                           { return nop }
-func (h *nopHandler) Handle(*logs.Record)                            {}
+func (h *nopHandler) Handle(*logs.Record) error                      { return nil }
 func (h *nopHandler) Free()                                          {}
 func (h *nopHandler) New(bool, logs.Level, []logs.Attr) logs.Handler { return h }

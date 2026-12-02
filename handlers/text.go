@@ -5,7 +5,6 @@
 package handlers
 
 import (
-	"fmt"
 	"io"
 	"slices"
 	"sync"
@@ -39,11 +38,7 @@ func NewText(w io.Writer) logs.Handler {
 	return h
 }
 
-func (h *textHandler) Handle(e *logs.Record) {
-	if err := h.handle(e); err != nil {
-		panic(fmt.Sprintf("NewTextHandler.Handle:%v\n", err))
-	}
-}
+func (h *textHandler) Handle(e *logs.Record) error { return h.handle(e) }
 
 func (h *textHandler) Free() {
 	if !h.isFree {

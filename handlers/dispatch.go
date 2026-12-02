@@ -34,5 +34,5 @@ func (h *dispatchHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) log
 	panic(fmt.Sprintf("无效的 lv 参数：%v", lv)) // 由 [NewDispatchHandler] 确保不会执行到此
 }
 
-func (h *dispatchHandler) Handle(e *logs.Record) { panic("不支持该功能") }
-func (h *dispatchHandler) Free()                 {}
+func (h *dispatchHandler) Handle(e *logs.Record) error { panic("不支持该功能") }
+func (h *dispatchHandler) Free()                       {}

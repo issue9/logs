@@ -4,7 +4,11 @@
 
 package handlers
 
-import "github.com/issue9/logs/v8"
+import (
+	"errors"
+
+	"github.com/issue9/logs/v8"
+)
 
 type mergeHandler struct {
 	handlers []logs.Handler
@@ -23,10 +27,19 @@ func Merge(h ...logs.Handler) logs.Handler {
 	return &mergeHandler{handlers: handlers}
 }
 
-func (h *mergeHandler) Handle(e *logs.Record) {
+func (h *mergeHandler) Handle(e *logs.Record) error {
+	errs := make([]error, 0, len(h.handlers))
+
 	for _, hh := range h.handlers {
-		hh.Handle(e)
+		if err := hh.Handle(e); err != nil {
+			errs = append(errs, err)
+		}
 	}
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	return nil
 }
 
 func (h *mergeHandler) Free() {

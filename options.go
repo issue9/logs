@@ -7,6 +7,7 @@ package logs
 import (
 	"fmt"
 	"maps"
+	"os"
 
 	"github.com/issue9/localeutil"
 )
@@ -22,6 +23,8 @@ const (
 	NanoLayout  = "15:04:05.000000000"
 )
 
+type ErrorHandler = func(error)
+
 // Options 日志的全局设置对象
 type Options struct {
 	levels        uint8
@@ -31,21 +34,34 @@ type Options struct {
 	printer       *localeutil.Printer
 	rawAttrs      map[string]any
 	slog          bool
+	errhandler    ErrorHandler
 }
 
 type Option func(*Options)
 
 func buildOptions(o ...Option) *Options {
-	oo := &Options{}
+	ret := &Options{}
 	for _, opt := range o {
-		opt(oo)
+		opt(ret)
 	}
-	if oo.levels == 0 {
-		oo.levels = levels2Uint8(AllLevels())
+	if ret.levels == 0 {
+		ret.levels = levels2Uint8(AllLevels())
 	}
 
-	return oo
+	if ret.errhandler == nil {
+		ret.errhandler = func(err error) {
+			fmt.Fprint(os.Stderr, err.Error())
+		}
+	}
+
+	return ret
 }
+
+// WithErrorHandler 指定错误处理方式
+//
+// 当 [Handler.Handle] 方法返回错误时，会调用此方法作最后的补救措施。
+// 如果未指定此方法，则会直接输出到 [os.Stderr]。
+func WithErrorHandler(eh ErrorHandler) Option { return func(o *Options) { o.errhandler = eh } }
 
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
 func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }

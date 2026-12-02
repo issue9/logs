@@ -8,16 +8,17 @@ package logs
 //
 // 传递给 [New] 的 [Handler] 并不参与实际的内容输出，
 // 只有由 [Handler.New] 构建的对象才会真正地参与内容输出。
-// 所以像 [NewDispatchHandler] 这种本身的 Handle 不作为，
-// 而由 New 返回的 [Handler.Handle] 有处理能力是可行的。
+// 所以像 [handlers.Dispatch] 这种本身的 Handle 不作为，
+// 而由 [Handler.New] 返回的 [Handler.Handle] 有处理能力是可行的。
 type Handler interface {
 	// Handle 将 [Record] 写入日志
 	//
 	// [Record] 中各个字段的名称由处理器自行决定；
 	// detail 表示是否显示错误的堆栈信息；
+	// 此方法的返回错误会由 [WithErrorHandler] 指定的方法统一处理。
 	//
 	// NOTE: 此方法应该保证输出内容是以换行符作为结尾。
-	Handle(r *Record)
+	Handle(r *Record) error
 
 	// New 根据当前对象的参数派生新的 [Handler] 对象
 	//

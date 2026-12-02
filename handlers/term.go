@@ -5,7 +5,6 @@
 package handlers
 
 import (
-	"fmt"
 	"io"
 	"sync"
 
@@ -69,12 +68,7 @@ func (h *termHandler) Free() {
 	}
 }
 
-func (h *termHandler) Handle(e *logs.Record) {
-	if err := h.handle(e); err != nil {
-		// 大概率是写入终端失败，直接 panic。
-		panic(fmt.Sprintf("NewTermHandler.Handle:%v\n", err))
-	}
-}
+func (h *termHandler) Handle(e *logs.Record) error { return h.handle(e) }
 
 func (h *termHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
 	if !logs.IsValidLevel(lv) {

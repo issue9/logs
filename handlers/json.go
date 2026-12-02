@@ -7,7 +7,6 @@ package handlers
 import (
 	"encoding/json"
 	"encoding/json/jsontext"
-	"fmt"
 	"io"
 	"slices"
 	"sync"
@@ -48,7 +47,7 @@ func (h *jsonHandler) Free() {
 	}
 }
 
-func (h *jsonHandler) Handle(e *logs.Record) {
+func (h *jsonHandler) Handle(e *logs.Record) error {
 	b := buffer.New(h.detail)
 	defer b.Free()
 
@@ -103,9 +102,8 @@ func (h *jsonHandler) Handle(e *logs.Record) {
 
 	b.AppendString("}\n") // 添加一个换行符，符合 [Handler.Handle] 的要求
 
-	if _, err := h.w.Write(b.Bytes()); err != nil {
-		panic(fmt.Sprintf("NewJSONHandler.Handle:%v\n", err))
-	}
+	_, err := h.w.Write(b.Bytes())
+	return err
 }
 
 func (h *jsonHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {

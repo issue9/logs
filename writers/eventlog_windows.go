@@ -54,16 +54,19 @@ func NewEventLog(t int, eid uint32, source, host string) (w io.WriteCloser, err 
 
 func (w *eventlogWriter) Write(bs []byte) (n int, err error) {
 	if w.typ&EventLogInfo == EventLogInfo {
-		err = w.el.Info(w.eid, string(bs))
+		if err = w.el.Info(w.eid, string(bs)); err != nil {
+			return 0, err
+		}
 	}
 	if w.typ&EventLogWarning == EventLogWarning {
-		err = w.el.Warning(w.eid, string(bs))
+		if err = w.el.Warning(w.eid, string(bs)); err != nil {
+			return 0, err
+		}
 	}
 	if w.typ&EventLogError == EventLogError {
-		err = w.el.Error(w.eid, string(bs))
-	}
-	if err != nil {
-		return 0, err
+		if err = w.el.Error(w.eid, string(bs)); err != nil {
+			return 0, err
+		}
 	}
 
 	return len(bs), nil

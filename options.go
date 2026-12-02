@@ -6,7 +6,7 @@ package logs
 
 import (
 	"fmt"
-	"log/slog"
+	"maps"
 
 	"github.com/issue9/localeutil"
 )
@@ -29,14 +29,26 @@ type Options struct {
 	detail        bool
 	createdFormat string
 	printer       *localeutil.Printer
-	root          *Logs // 指向根日志对象
 	rawAttrs      map[string]any
+	slog          bool
 }
 
 type Option func(*Options)
 
+func buildOptions(o ...Option) *Options {
+	oo := &Options{}
+	for _, opt := range o {
+		opt(oo)
+	}
+	if oo.levels == 0 {
+		oo.levels = levels2Uint8(AllLevels())
+	}
+
+	return oo
+}
+
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
-func WithStd() Option { return func(o *Options) { slog.SetDefault(slog.New(o.SLogHandler())) } }
+func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }
 
 // WithLevels 指定启用的日志级别
 //
@@ -53,14 +65,15 @@ func WithLevels(lv ...Level) Option { return func(o *Options) { o.levels = level
 //   - [Record.With] 中的 any 类型参数
 func WithLocale(p *localeutil.Printer) Option { return func(o *Options) { o.printer = p } }
 
-// WithAttrs 为日志添加附加的固定字段
+// WithAttrs 为日志添加附加的固定属性字段
 func WithAttrs(attrs map[string]any) Option {
 	// NOTE: 无法确保 WithLocale 在 WithAttrs 之前调用，
-	// 所以此处直接将 map 类型保存在 Logs，而不是处理后的 slice。
+	// 所以此处直接将 map 类型保存在 [Options]，而不是处理后的 slice。
 
 	return func(o *Options) {
 		if o.rawAttrs == nil {
-			o.rawAttrs = make(map[string]any, 5)
+			o.rawAttrs = maps.Clone(attrs)
+			return
 		}
 
 		for k, v := range attrs {

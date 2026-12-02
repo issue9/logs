@@ -9,6 +9,7 @@
 package logs
 
 import (
+	"log/slog"
 	"maps"
 	"slices"
 	"sync"
@@ -76,22 +77,18 @@ func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 // h 如果为 nil，则表示采用 [NewNopHandler]。
 func New(h Handler, o ...Option) *Logs {
 	if h == nil {
-		h = NewNopHandler()
+		panic("参数 h 不能为空")
 	}
 
+	oo := buildOptions(o...)
 	l := &Logs{
 		loggers:   make([]*Logger, LevelFatal+1),
 		freeState: freeStateRoot,
+		options:   oo,
 	}
 
-	oo := &Options{
-		levels: levels2Uint8(AllLevels()),
-		root:   l,
-	}
-	l.options = oo
-
-	for _, opt := range o {
-		opt(oo)
+	if oo.slog {
+		slog.SetDefault(slog.New(l.SLogHandler()))
 	}
 
 	// 根对象为所有级别的日志创建实例

@@ -39,7 +39,7 @@ func (l *Logger) AppendAttrs(attrs map[string]any) {
 
 func (l *Logger) appendAttrs(attrs []Attr) {
 	old := l.handler
-	l.handler = l.handler.New(l.options.detail, l.Level(), attrs)
+	l.handler = l.handler.New(l.Level(), attrs)
 	old.Free()
 }
 
@@ -173,7 +173,7 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ll := loggerPool.Get().(*Logger)
 	ll.level = l.level
 	ll.options = l.options
-	ll.handler = l.Handler().New(l.options.detail, l.Level(), attrs)
+	ll.handler = l.Handler().New(l.Level(), attrs)
 	return ll
 }
 

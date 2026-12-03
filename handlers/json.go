@@ -24,7 +24,6 @@ type jsonHandler struct {
 
 	attrs  []byte // 与 Logger 关联的属性列表是已知的，可以预处理为文本内容。
 	level  []byte // level 也是与 Logger 关联的，也可以预处理。
-	detail bool
 	isFree bool
 }
 
@@ -33,8 +32,6 @@ func NewJSON(w io.Writer) logs.Handler {
 	h := jsonPool.Get().(*jsonHandler)
 	h.w = writers.Lock(w)
 	h.attrs = h.attrs[:0]
-	h.level = h.level[:0]
-	h.detail = false
 	h.isFree = false
 	return h
 }
@@ -47,7 +44,7 @@ func (h *jsonHandler) Free() {
 }
 
 func (h *jsonHandler) Handle(e *logs.Record) error {
-	b := buffer.New(h.detail)
+	b := buffer.New(e.Options().Detail())
 	defer b.Free()
 
 	b.AppendBytes('{')
@@ -100,7 +97,7 @@ func (h *jsonHandler) Handle(e *logs.Record) error {
 	return err
 }
 
-func (h *jsonHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *jsonHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	buf := buffer.New(false)
 	defer buf.Free()
 
@@ -118,7 +115,6 @@ func (h *jsonHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Ha
 	buf.Reset(false)
 	buf.AppendString(`"level":"`).AppendString(lv.String()).AppendString(`",`)
 	hh.level = slices.Clone(buf.Bytes())
-	hh.detail = detail
 	hh.isFree = false
 	return hh
 

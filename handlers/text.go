@@ -23,7 +23,6 @@ type textHandler struct {
 	timeLayout string // 时间显示格式
 	attrs      []byte // 预编译的属性值
 	level      []byte // 预处理的 level 内容
-	detail     bool
 	isFree     bool
 }
 
@@ -38,7 +37,6 @@ func NewText(w io.Writer, timeLayout string) logs.Handler {
 	h.timeLayout = timeLayout
 	h.attrs = h.attrs[:0]
 	h.level = h.level[:0]
-	h.detail = false
 	h.isFree = false
 	return h
 }
@@ -54,7 +52,7 @@ func (h *textHandler) Free() {
 
 // 同时用于 texthandler 和 termHandler，两种显示的时间格式可能不同。
 func (h *textHandler) handle(e *logs.Record) error {
-	buf := buffer.New(h.detail)
+	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
 
 	buf.AppendBytes(h.level...)
@@ -83,7 +81,7 @@ func (h *textHandler) handle(e *logs.Record) error {
 	return err
 }
 
-func (h *textHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *textHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	buf := buffer.New(false)
 	defer buf.Free()
 
@@ -96,7 +94,6 @@ func (h *textHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Ha
 	hh.attrs = slices.Clone(buf.Bytes())
 	buf.Reset(false)
 	hh.level = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())
-	hh.detail = detail
 	hh.isFree = false
 	return hh
 }

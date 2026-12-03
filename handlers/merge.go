@@ -48,10 +48,10 @@ func (h *mergeHandler) Free() {
 	}
 }
 
-func (h *mergeHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *mergeHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	slices := make([]logs.Handler, 0, len(h.handlers))
 	for _, hh := range h.handlers {
-		slices = append(slices, hh.New(detail, lv, attrs))
+		slices = append(slices, hh.New(lv, attrs))
 	}
 	return Merge(slices...)
 }

@@ -30,7 +30,7 @@ func TestMerge(t *testing.T) {
 	textBuf.Reset()
 	jsonBuf.Reset()
 
-	w = w.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "a1", V: "v1"}})
+	w = w.New(logs.LevelWarn, []logs.Attr{{K: "a1", V: "v1"}})
 	l = logs.New(w)
 	l.WARN().Printf("warnf test")
 
@@ -42,7 +42,7 @@ func TestMerge(t *testing.T) {
 	textBuf.Reset()
 	jsonBuf.Reset()
 
-	w = w.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "a2", V: uint8(3)}})
+	w = w.New(logs.LevelWarn, []logs.Attr{{K: "a2", V: uint8(3)}})
 	l = logs.New(w)
 	l.WARN().Printf("warnf test")
 

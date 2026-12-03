@@ -93,7 +93,7 @@ func New(h Handler, o ...Option) *Logs {
 		l.loggers[lv] = &Logger{
 			options: oo,
 			level:   lv,
-			handler: h.New(oo.Detail(), lv, map2Slice(oo.printer, oo.rawAttrs)),
+			handler: h.New(lv, map2Slice(oo.printer, oo.rawAttrs)),
 		}
 	}
 

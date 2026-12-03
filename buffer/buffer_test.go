@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	_ xerrors.Printer = (*Buffer)(nil)
-	_ io.Writer       = (*Buffer)(nil)
+	_ xerrors.Printer = &Buffer{}
+	_ io.Writer       = &Buffer{}
 )
 
 func TestBuffer_AppendValues(t *testing.T) {

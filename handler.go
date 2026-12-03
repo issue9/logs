@@ -14,7 +14,6 @@ type Handler interface {
 	// Handle 将 [Record] 写入日志
 	//
 	// [Record] 中各个字段的名称由处理器自行决定；
-	// detail 表示是否显示错误的堆栈信息；
 	// 此方法的返回错误会由 [WithErrorHandler] 指定的方法统一处理。
 	//
 	// NOTE: 此方法应该保证输出内容是以换行符作为结尾。
@@ -22,15 +21,14 @@ type Handler interface {
 
 	// New 根据当前对象的参数派生新的 [Handler] 对象
 	//
-	// detail 表示是否需要显示错误的调用堆栈信息；
 	// lv 表示输出的日志级别；
 	// attrs 表示日志属性；
-	// 这三个参数主要供 [Handler] 缓存这些数据以提升性能；
+	// 这两人个参数主要供 [Handler] 缓存这些数据以提升性能；
 	//
-	// 对于重名的问题并无规定，只要 [Handler] 自身能处理相应的情况即可。
+	// 对于 attrs 中的重名问题并无规定，只要 [Handler] 自身能处理相应的情况即可。
 	//
-	// NOTE: 即便所有的参数均为零值，也应该返回一个新的对象。
-	New(detail bool, lv Level, attrs []Attr) Handler
+	// NOTE: 即使所有参数与当前实例相同，也应该返回一个新的对象。
+	New(lv Level, attrs []Attr) Handler
 
 	// Free 释放当前对象
 	//

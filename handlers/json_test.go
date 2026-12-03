@@ -68,7 +68,7 @@ func TestJSONHandler(t *testing.T) {
 	l = logs.New(h, logs.WithLocation(true), logs.WithDetail(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})
-	h = h.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "attr1", V: 3.5}})
+	h = h.New(logs.LevelWarn, []logs.Attr{{K: "attr1", V: 3.5}})
 	h.Handle(e)
 	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"k1":"v1"},{"k2":"v2"}]}`+"\n")
 
@@ -76,6 +76,6 @@ func TestJSONHandler(t *testing.T) {
 	buf.Reset()
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})
-	h.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
+	h.New(logs.LevelWarn, []logs.Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
 	a.Equal(buf.String(), `{"level":"WARN","message":"msg","path":"path.go:20","attrs":[{"attr1":3.5},{"a1":5},{"a2":8},{"k1":"v1"},{"k2":"v2"}]}`+"\n")
 }

@@ -27,9 +27,9 @@ func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 	return &dispatchHandler{handlers: d}
 }
 
-func (h *dispatchHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *dispatchHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	if hh, found := h.handlers[lv]; found {
-		return hh.New(detail, lv, attrs)
+		return hh.New(lv, attrs)
 	}
 	panic(fmt.Sprintf("无效的 lv 参数：%v", lv)) // 由 [NewDispatchHandler] 确保不会执行到此
 }

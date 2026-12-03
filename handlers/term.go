@@ -59,7 +59,6 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout str
 	h.levels = levels
 	h.attrs = h.attrs[:0]
 	h.level = nil
-	h.detail = false
 	h.isFree = false
 	return h
 }
@@ -73,7 +72,7 @@ func (h *termHandler) Free() {
 
 func (h *termHandler) Handle(e *logs.Record) error { return h.handle(e) }
 
-func (h *termHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *termHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	if !logs.IsValidLevel(lv) {
 		panic("无效的参数 lv")
 	}
@@ -88,7 +87,6 @@ func (h *termHandler) New(detail bool, lv logs.Level, attrs []logs.Attr) logs.Ha
 	hh.attrs = append(hh.attrs[:0], h.attrs...)
 	hh.attrs = append(hh.attrs, b.Bytes()...)
 	hh.level = (*h.levels)[lv]
-	hh.detail = detail
 	hh.levels = h.levels
 	hh.isFree = false
 	return hh

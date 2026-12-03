@@ -47,7 +47,7 @@ func TestTextHandler(t *testing.T) {
 	l = logs.New(h, logs.WithLocation(true), logs.WithDetail(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})
-	h = h.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "attr1", V: 3.51}})
+	h = h.New(logs.LevelWarn, []logs.Attr{{K: "attr1", V: 3.51}})
 	h.Handle(e)
 	a.Equal(buf.String(), "[WARN] path.go:20\tmsg attr1=3.51 k1=v1 k2=v2\n")
 
@@ -55,6 +55,6 @@ func TestTextHandler(t *testing.T) {
 	buf.Reset()
 	e = l.WARN().NewRecord()
 	initRecord(e, time.Time{})
-	h.New(l.Options().Detail(), logs.LevelWarn, []logs.Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
+	h.New(logs.LevelWarn, []logs.Attr{{K: "a1", V: int8(5)}, {K: "a2", V: uint(8)}}).Handle(e)
 	a.Equal(buf.String(), "[WARN] path.go:20\tmsg attr1=3.51 a1=5 a2=8 k1=v1 k2=v2\n")
 }

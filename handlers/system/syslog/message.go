@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: 2026 caixw
+//
+// SPDX-License-Identifier: MIT
+
+//go:build !windows && !plan9 && !js
+
+package syslog
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/buffer"
+)
+
+func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
+	// <PRI>VERSION SP TIMESTAMP SP HOSTNAME SP APP-NAME SP PROCID SP MSGID SP STRUCTURED-DATA SP MSG
+	buf.AppendBytes('<').AppendInt(int64(calcPriority(h.severity, h.o.facility)), 10).AppendBytes('>')
+	buf.AppendInt(int64(Version), 10).AppendBytes(' ')
+
+	if e.Options().Created() {
+		buf.AppendTime(e.Created, time.RFC3339)
+	} else {
+		buf.AppendBytes('-')
+	}
+	buf.AppendBytes(' ')
+
+	appendField(buf, h.o.hostname)
+	buf.AppendBytes(' ')
+	appendField(buf, h.o.appName)
+	buf.AppendBytes(' ')
+
+	attrs := slices.Clone(h.attrs)
+	attrs = append(attrs, e.Attrs...)
+
+	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
+	appendField(buf, findAttr(attrs, h.o.procIDName))
+	buf.AppendBytes(' ')
+	appendField(buf, findAttr(attrs, h.o.msgIDName))
+	buf.AppendBytes(' ')
+
+	appendSD(buf, h.o.sdid, attrs)
+	buf.AppendBytes(' ')
+
+	e.AppendMessage(buf)
+
+	if h.o.octetCounted {
+		// MSG-LEN SP SYSLOG-MSG，接收方按长度定界，不能再追加 LF trailer。
+		prependOctetCount(buf)
+	}
+}
+
+// findAttr 从属性中查找指定名称的值作为 PROCID/MSGID
+//
+// 从后往前查找，因为 [Record.Attrs] 中的属性优先级高于 handler 级的同名属性。
+func findAttr(attrs []logs.Attr, name string) string {
+	if name == "" {
+		return ""
+	}
+
+	for _, attr := range slices.Backward(attrs) {
+		if attr.K == name {
+			if attr.V == nil {
+				return ""
+			}
+			return fmt.Sprint(attr.V)
+		}
+	}
+
+	return ""
+}
+
+// appendSD 将 attrs 作为 STRUCTURED-DATA 中的 attrs 元素输出
+func appendSD(buf *buffer.Buffer, sdid string, attrs []logs.Attr) {
+	if len(attrs) == 0 {
+		buf.AppendBytes('-')
+		return
+	}
+
+	buf.AppendString("[" + sdid)
+
+	for _, attr := range attrs {
+		appendSDKV(buf, attr)
+	}
+
+	buf.AppendBytes(']')
+}
+
+func appendSDKV(buf *buffer.Buffer, attr logs.Attr) {
+	buf.AppendBytes(' ').AppendString(attr.K).AppendString(`="`)
+	buf.AppendString(escapeSDReplacer.Replace(fmt.Sprint(attr.V)))
+	buf.AppendBytes('"')
+}
+
+// 转义 SD-PARAM 值中的特殊字符：'\'、'"' 和 ']'。
+var escapeSDReplacer = strings.NewReplacer(`\`, `\\`, `"`, `\"`, `]`, `\]`)
+
+// prependOctetCount 在 buf 前添加 MSG-LEN SP
+//
+// MSG-LEN 是 SYSLOG-MSG 的字节数，不包含前缀自身。
+func prependOctetCount(buf *buffer.Buffer) {
+	// 21 是 MSG-LEN SP 的最大长度。64 位平台上 int 最长 19 位，再加一个空格，21 足够容纳所有情况。
+	var prefixBuf [21]byte
+	prefix := strconv.AppendInt(prefixBuf[:0], int64(buf.Len()), 10)
+	prefix = append(prefix, ' ')
+
+	buf.Modify(func(b []byte) []byte {
+		b = append(b, prefix...)
+		copy(b[len(prefix):], b[:len(b)-len(prefix)]) // 将原来 b 的内容向后移动 len(prefix) 个位位置
+		copy(b, prefix)
+		return b
+	})
+}
+
+// appendField 输出 HOSTNAME、APP-NAME 等字段，空值输出 NILVALUE('-')
+func appendField(buf *buffer.Buffer, s string) {
+	if s == "" {
+		buf.AppendBytes('-')
+		return
+	}
+	buf.AppendString(s)
+}

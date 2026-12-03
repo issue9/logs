@@ -100,6 +100,8 @@ func (w *Buffer) AppendFunc(f BufferFunc) *Buffer {
 }
 
 // Modify 对内容作出修改
+//
+// f 函数的参数即为当前实例
 func (w *Buffer) Modify(f func([]byte) []byte) *Buffer {
 	w.data = f(w.data)
 	return w

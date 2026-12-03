@@ -1,0 +1,11 @@
+# system
+
+提供了适配各个操作系统的系统日志的 logs.Handler 实现
+
+## wasm/js
+
+简单地将日志通过浏览器的 console.info/error 等方法输出。如果需要测试，要将 Go 的 wasm 执行包装器添加到 PATH 中，linux 和 unix 可以使用以下命令：
+
+```bash
+PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test -cover ./
+```

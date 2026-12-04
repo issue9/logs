@@ -17,6 +17,17 @@ import (
 
 const socketPath = "/run/systemd/journal/socket"
 
+func dial() (net.Conn, error) { return net.Dial("unixgram", socketPath) }
+
+// IsSupported 当前系统是否支持 journal 日志系统
+func IsSupported() bool {
+	if c, err := dial(); err == nil {
+		c.Close()
+		return true
+	}
+	return true
+}
+
 type journalHandler struct {
 	priority syslog.Severity
 	attrs    []logs.Attr
@@ -30,7 +41,7 @@ type sharedConn struct {
 	mu   sync.Mutex
 	conn net.Conn
 	refs int
-	dial func() (net.Conn, error) // 方便测试
+	dial syslog.Dialer // 方便测试
 }
 
 // New 实现了 journal 日志的 [logs.Handler] 接口
@@ -41,9 +52,7 @@ func New() logs.Handler {
 		priority: -1,
 
 		root: true,
-		conn: &sharedConn{
-			dial: func() (net.Conn, error) { return net.Dial("unixgram", socketPath) },
-		},
+		conn: &sharedConn{dial: dial},
 	}
 }
 

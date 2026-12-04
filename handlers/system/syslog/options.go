@@ -15,6 +15,25 @@ import (
 // Dialer 创建连接日志服务的函数类型
 type Dialer func() (net.Conn, error)
 
+// LocalDial 尝试创建本地日志的链接
+func LocalDial() (net.Conn, error) {
+	networks := []string{"unixgram", "unix"}
+	address := []string{"/dev/log", "/var/run/syslog", "/var/run/log"}
+
+	var lastErr error
+	for _, nt := range networks {
+		for _, addr := range address {
+			if conn, err := net.Dial(nt, addr); err != nil {
+				lastErr = err
+				continue
+			} else {
+				return conn, nil
+			}
+		}
+	}
+	return nil, lastErr
+}
+
 type options struct {
 	dialer       Dialer
 	hostname     string

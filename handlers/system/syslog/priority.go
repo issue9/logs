@@ -26,7 +26,7 @@ const (
 	SeverityInfo
 	SeverityDebug
 
-	severityUndefined = -1
+	SeverityUndefined = -1 // 表示无效的 Severity
 )
 
 // https://www.rfc-editor.org/info/rfc5424/#section-6.2.1
@@ -73,7 +73,7 @@ func GetSeverityByLevel(lv logs.Level) Severity {
 	case logs.LevelDebug:
 		return SeverityDebug
 	default:
-		return severityUndefined
+		return SeverityUndefined
 	}
 }
 

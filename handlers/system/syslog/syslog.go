@@ -31,11 +31,11 @@ type syslogHandler struct {
 func New(o ...Option) logs.Handler {
 	return &syslogHandler{
 		o:        buildOptions(o...),
-		severity: severityUndefined, // 根 Handler 不参与输出，用特殊的值标记，可用用来判断是否为根对象。
+		severity: SeverityUndefined, // 根 Handler 不参与输出，用特殊的值标记，可用用来判断是否为根对象。
 	}
 }
 
-func (h *syslogHandler) isRoot() bool { return h.severity == severityUndefined }
+func (h *syslogHandler) isRoot() bool { return h.severity == SeverityUndefined }
 
 func (h *syslogHandler) Handle(e *logs.Record) error {
 	// h.o / h.severity / h.attrs 在构造之后不再修改，可以在锁外构建报文。
@@ -48,7 +48,7 @@ func (h *syslogHandler) Handle(e *logs.Record) error {
 
 func (h *syslogHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	p := GetSeverityByLevel(lv)
-	if p == severityUndefined {
+	if p == SeverityUndefined {
 		panic(fmt.Sprintf("未找到 %v 对应的 syslog 类型", lv))
 	}
 

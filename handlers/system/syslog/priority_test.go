@@ -29,10 +29,10 @@ func TestGetSeverityByLevel(t *testing.T) {
 		{logs.LevelError, SeverityError},
 		{logs.LevelFatal, SeverityCritical},
 
-		{logs.LevelInfo - 1, severityUndefined},
-		{logs.LevelFatal + 1, severityUndefined},
-		{logs.Level(math.MinInt8), severityUndefined},
-		{logs.Level(math.MaxInt8), severityUndefined},
+		{logs.LevelInfo - 1, SeverityUndefined},
+		{logs.LevelFatal + 1, SeverityUndefined},
+		{logs.Level(math.MinInt8), SeverityUndefined},
+		{logs.Level(math.MaxInt8), SeverityUndefined},
 	}
 	for _, tt := range tests {
 		a.Equal(GetSeverityByLevel(tt.lv), tt.want)
@@ -55,7 +55,7 @@ func TestCalcPriority(t *testing.T) {
 		{SeverityInfo, FacilityUser, 1<<3 + 6},
 
 		// calcPriority 不校验 severity，负数直接参与位运算。
-		{severityUndefined, FacilityUser, 1<<3 - 1},
+		{SeverityUndefined, FacilityUser, 1<<3 - 1},
 	}
 	for _, tt := range tests {
 		a.Equal(calcPriority(tt.severity, tt.facility), tt.want)

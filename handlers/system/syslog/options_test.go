@@ -31,12 +31,12 @@ func TestBuildOptions(t *testing.T) {
 		buildOptions()
 	}, "必须指定 WithDialer")
 
-	o := buildOptions(WithDialer(dialer("unix", "/var/log")))
+	o := buildOptions(WithDialer(LocalDial))
 	a.StrictEqual(o.facility, FacilityUser).
 		NotNil(o.dialer)
 	hostname, err := os.Hostname()
 	a.NotError(err).Equal(hostname, o.hostname).Empty(o.appName)
 
-	o = buildOptions(WithDialer(dialer("unix", "/var/log")), WithFacility(FacilityKernel))
+	o = buildOptions(WithDialer(LocalDial), WithFacility(FacilityKernel))
 	a.StrictEqual(o.facility, FacilityKernel)
 }

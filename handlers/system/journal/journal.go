@@ -49,7 +49,7 @@ type sharedConn struct {
 // NOTE: 所有字段的名称会被转换为大写。
 func New() logs.Handler {
 	return &journalHandler{
-		priority: -1,
+		priority: syslog.SeverityUndefined,
 
 		root: true,
 		conn: &sharedConn{dial: dial},

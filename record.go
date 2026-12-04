@@ -43,6 +43,8 @@ type (
 		AppendMessage buffer.BufferFunc
 
 		// Attrs 由 [Record.With] 添加额外的数据
+		//
+		// Attr.V 已经被转换过，不可能为 [AttrMarshaler] 或 [localeutil.Stringer] 类型。
 		Attrs []Attr
 
 		logger *Logger

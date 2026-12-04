@@ -12,6 +12,7 @@ import (
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers/internal"
 	"github.com/issue9/logs/v8/writers"
 )
 
@@ -79,7 +80,7 @@ func (h *termHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 
 	b := buffer.New(false)
 	defer b.Free()
-	h.buildAttrs(b, attrs)
+	internal.AppendAttrsAsText(b, attrs)
 
 	hh := termPool.Get().(*termHandler)
 	hh.w = h.w

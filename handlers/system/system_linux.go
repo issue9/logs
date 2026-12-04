@@ -14,6 +14,7 @@ import (
 	"github.com/issue9/logs/v8/handlers/system/syslog"
 )
 
+// New 创建适合 linux 的系统日志接口
 func New() logs.Handler {
 	if journal.IsSupported() {
 		return journal.New()

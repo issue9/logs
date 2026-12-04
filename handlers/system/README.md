@@ -9,3 +9,11 @@
 ```bash
 PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test -cover ./
 ```
+
+## unix
+
+使用的是 syslog 日志系统，不支持 macOS 12 及以上版本的系统。
+
+## linux
+
+优先使用 journal 的日志系统，如果不支持 journal 日志则会回退到 syslog 日志系统。

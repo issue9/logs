@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build !windows && !plan9 && !js
+//go:build !windows && !plan9 && !js && !drawin
 
 package syslog
 

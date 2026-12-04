@@ -16,14 +16,14 @@ import (
 
 type logFunc = func(uint32, string) error
 
-const defaultEventID = uint32(0x4000_0001)
+const defaultEventID uint32 = 0x4000_0001
 
 type eventlogHandler struct {
 	el         *eventlog.Log
 	log        logFunc
 	eid        uint32
 	timeLayout string
-	attrs      []byte
+	attrs      []byte // 缓存的属性列表
 	closed     bool
 }
 
@@ -31,12 +31,17 @@ type eventlogHandler struct {
 //
 // 如果 host 不为空，则会使用 [eventlog.OpenRemote] 打开 EventLog 否则使用 [eventlog.Open]。
 // eid 如果为 0，则会使用 0x4000_0001 代替。
-func New(eid uint32, timeLayout, source, host string) (h logs.Handler, err error) {
-	var el *eventlog.Log
+// timeLayout 为时间格式，如果为空，则采用 [logs.DateMilliLayout]。
+func New(source, host string, eid uint32, timeLayout string) (h logs.Handler, err error) {
 	if eid == 0 {
 		eid = defaultEventID
 	}
 
+	if timeLayout == "" {
+		timeLayout = logs.DateMilliLayout
+	}
+
+	var el *eventlog.Log
 	if host != "" {
 		el, err = eventlog.OpenRemote(host, source)
 	} else {

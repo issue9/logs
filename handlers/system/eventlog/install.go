@@ -26,12 +26,12 @@ type Installer struct {
 
 const validEvents = uint32(eventlog.Info | eventlog.Warning | eventlog.Error)
 
-// NewEventLogInstaller 声明 [Installer]
+// NewInstaller 声明 [Installer]
 //
 // host 如果不为空，则表示访问远程服务器。
 // source 为日志的名称，不能为空，也不能包含 \\ 或 /，否则 panic。
 // eventsSupported 必须是 [EventLogInfo]、[EventLogWarning]、[EventLogError] 的组合且不能为 0，否则 panic。
-func NewEventLogInstaller(host, source string, eventsSupported uint32) *Installer {
+func NewInstaller(host, source string, eventsSupported uint32) *Installer {
 	if source == "" {
 		panic("参数 source 不能为空")
 	}
@@ -180,7 +180,7 @@ func (i *Installer) rootKey() (root registry.Key, needClose bool, err error) {
 
 const appPath = "SYSTEM\\CurrentControlSet\\Services\\EventLog\\Application"
 
-// NewWriter 根据当前对象的相关参数创建 [logs.Handler] 对象
-func (i *Installer) NewWriter(eid uint32, timeLayout string) (logs.Handler, error) {
-	return New(eid, timeLayout, i.source, i.host)
+// NewHandler 根据当前对象的相关参数创建 [logs.Handler] 对象
+func (i *Installer) NewHandler(eid uint32, timeLayout string) (logs.Handler, error) {
+	return New(i.source, i.host, eid, timeLayout)
 }

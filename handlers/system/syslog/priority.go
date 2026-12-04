@@ -58,9 +58,6 @@ const (
 )
 
 // GetSeverityByLevel 返回 lv 对应的 syslog 严重程度
-//
-// 注意：不能使用 map 遍历，LevelError 会对应多个优先级，
-// map 的遍历顺序是随机的，会导致结果不稳定。
 func GetSeverityByLevel(lv logs.Level) Severity {
 	switch lv {
 	case logs.LevelFatal:

@@ -6,7 +6,7 @@ package logs
 
 // Handler 日志后端的处理接口
 //
-// 传递给 [New] 的 [Handler] 并不参与实际的内容输出，
+// 根 [Handler] 仅起到工厂的作用，并不参与实际的内容输出，
 // 只有由 [Handler.New] 构建的对象才会真正地参与内容输出。
 // 所以像 [handlers.Dispatch] 这种本身的 Handle 不作为，
 // 而由 [Handler.New] 返回的 [Handler.Handle] 有处理能力是可行的。

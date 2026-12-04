@@ -34,8 +34,7 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	appendField(buf, h.o.appName)
 	buf.AppendBytes(' ')
 
-	attrs := slices.Clone(h.attrs)
-	attrs = append(attrs, e.Attrs...)
+	attrs := append(h.attrs, e.Attrs...)
 
 	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
 	appendField(buf, findAttr(attrs, h.o.procIDName))

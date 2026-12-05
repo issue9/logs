@@ -34,15 +34,13 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	appendField(buf, h.o.appName)
 	buf.AppendBytes(' ')
 
-	attrs := append(h.attrs, e.Attrs...)
-
 	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
-	appendField(buf, findAttr(attrs, h.o.procIDName))
+	appendField(buf, findAttr(h.attrs, e.Attrs, h.o.procIDName))
 	buf.AppendBytes(' ')
-	appendField(buf, findAttr(attrs, h.o.msgIDName))
+	appendField(buf, findAttr(h.attrs, e.Attrs, h.o.msgIDName))
 	buf.AppendBytes(' ')
 
-	appendSD(buf, h.o.sdid, attrs)
+	appendSD(buf, h.o.sdid, h.attrs, e.Attrs)
 	buf.AppendBytes(' ')
 
 	e.AppendMessage(buf)
@@ -53,15 +51,22 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	}
 }
 
-// findAttr 从属性中查找指定名称的值作为 PROCID/MSGID
-//
-// 从后往前查找，因为 [Record.Attrs] 中的属性优先级高于 handler 级的同名属性。
-func findAttr(attrs []logs.Attr, name string) string {
+// findAttr 从后往前查找指定名称的值作为 PROCID/MSGID
+func findAttr(attrs1, attrs2 []logs.Attr, name string) string {
 	if name == "" {
 		return ""
 	}
 
-	for _, attr := range slices.Backward(attrs) {
+	for _, attr := range slices.Backward(attrs2) {
+		if attr.K == name {
+			if attr.V == nil {
+				return ""
+			}
+			return fmt.Sprint(attr.V)
+		}
+	}
+
+	for _, attr := range slices.Backward(attrs1) {
 		if attr.K == name {
 			if attr.V == nil {
 				return ""
@@ -74,15 +79,19 @@ func findAttr(attrs []logs.Attr, name string) string {
 }
 
 // appendSD 将 attrs 作为 STRUCTURED-DATA 中的 attrs 元素输出
-func appendSD(buf *buffer.Buffer, sdid string, attrs []logs.Attr) {
-	if len(attrs) == 0 {
+func appendSD(buf *buffer.Buffer, sdid string, attrs1, attrs2 []logs.Attr) {
+	if len(attrs1) == 0 {
 		buf.AppendBytes('-')
 		return
 	}
 
 	buf.AppendString("[" + sdid)
 
-	for _, attr := range attrs {
+	for _, attr := range attrs1 {
+		appendSDKV(buf, attr)
+	}
+
+	for _, attr := range attrs2 {
 		appendSDKV(buf, attr)
 	}
 

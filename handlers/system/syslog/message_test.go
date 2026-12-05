@@ -107,12 +107,15 @@ func (h *messageBuilderCapture) New(logs.Level, []logs.Attr) logs.Handler { retu
 func (*messageBuilderCapture) Free() {}
 
 func TestFindAttr(t *testing.T) {
-	attrs := []logs.Attr{
+	attrs1 := []logs.Attr{
 		{K: "id", V: "handler"},
 		{K: "number", V: 42},
-		{K: "id", V: "record"},
 		{K: "nil", V: "hidden"},
 		{K: "nil", V: nil},
+	}
+
+	attrs2 := []logs.Attr{
+		{K: "id", V: "record"},
 	}
 
 	tests := []struct {
@@ -127,27 +130,29 @@ func TestFindAttr(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.New(t, true).Equal(findAttr(attrs, tt.name), tt.want)
+			assert.New(t, true).Equal(findAttr(attrs1, attrs2, tt.name), tt.want)
 		})
 	}
 }
 
 func TestAppendSD(t *testing.T) {
 	tests := []struct {
-		name  string
-		sdid  string
-		attrs []logs.Attr
-		want  string
+		name   string
+		sdid   string
+		attrs1 []logs.Attr
+		attrs2 []logs.Attr
+		want   string
 	}{
 		{name: "nil value", sdid: "test@32473", want: "-"},
 		{
 			name: "attributes",
 			sdid: "test@32473",
-			attrs: []logs.Attr{
+			attrs1: []logs.Attr{
 				{K: "key", V: "value"},
 				{K: "count", V: 2},
 			},
-			want: `[test@32473 key="value" count="2"]`,
+			attrs2: []logs.Attr{{K: "k1", V: "v2"}},
+			want:   `[test@32473 key="value" count="2" k1="v2"]`,
 		},
 	}
 	for _, tt := range tests {
@@ -155,7 +160,7 @@ func TestAppendSD(t *testing.T) {
 			buf := buffer.New(false)
 			defer buf.Free()
 
-			appendSD(buf, tt.sdid, tt.attrs)
+			appendSD(buf, tt.sdid, tt.attrs1, tt.attrs2)
 
 			assert.New(t, true).Equal(string(buf.Bytes()), tt.want)
 		})

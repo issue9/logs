@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build unix && !linux && !drawin
+//go:build unix && !linux && !darwin
 
 package system
 

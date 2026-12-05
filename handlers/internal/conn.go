@@ -40,8 +40,9 @@ func (c *Conn) Free() {
 
 	if c.refs > 0 {
 		c.refs--
-	} else {
-		c.close()
+		if c.refs == 0 {
+			c.close()
+		}
 	}
 }
 

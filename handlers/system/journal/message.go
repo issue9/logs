@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -19,8 +20,15 @@ import (
 
 func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	appendString(buf, "PRIORITY", strconv.Itoa(h.priority))
-	appendString(buf, "CODE_FILE", e.Path)
-	appendString(buf, "CODE_LINE", strconv.Itoa(e.Line))
+
+	if e.Options().Location() {
+		appendString(buf, "CODE_FILE", e.Path)
+		appendString(buf, "CODE_LINE", strconv.Itoa(e.Line))
+	}
+	if e.Options().Created() {
+		appendString(buf, "CREATED", e.Created.Format(time.RFC3339))
+	}
+
 	appendBufferFunc(buf, "MESSAGE", e.AppendMessage)
 
 	for _, attr := range h.attrs {
@@ -47,7 +55,7 @@ func appendString(buf *buffer.Buffer, k, v string) {
 }
 
 func appendBytes(buf *buffer.Buffer, k string, v []byte) {
-	if bytes.ContainsFunc(v, func(r rune) bool { return r == '\n' }) {
+	if bytes.IndexByte(v, '\n') >= 0 {
 		buf.AppendString(k).
 			AppendBytes('\n').
 			Modify(func(b []byte) []byte {
@@ -61,9 +69,9 @@ func appendBytes(buf *buffer.Buffer, k string, v []byte) {
 }
 
 func appendBufferFunc(buf *buffer.Buffer, k string, f buffer.BufferFunc) {
-	tmp := buffer.New(false)
+	tmp := buffer.New(buf.Detail())
 	tmp.AppendFunc(f)
 	bs := tmp.Bytes()
-	tmp.Free()
 	appendBytes(buf, k, bs)
+	tmp.Free()
 }

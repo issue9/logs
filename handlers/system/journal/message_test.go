@@ -19,7 +19,7 @@ import (
 func TestBuildMessage(t *testing.T) {
 	tests := []struct {
 		name        string
-		priority    int
+		priority    logs.Level
 		path        string
 		line        int
 		message     buffer.BufferFunc
@@ -29,7 +29,7 @@ func TestBuildMessage(t *testing.T) {
 	}{
 		{
 			name:        "single line",
-			priority:    6,
+			priority:    logs.LevelInfo,
 			path:        "/tmp/app.go",
 			line:        12,
 			message:     func(buf *buffer.Buffer) { buf.AppendString("ready") },
@@ -39,7 +39,7 @@ func TestBuildMessage(t *testing.T) {
 		},
 		{
 			name:     "multi line",
-			priority: 3,
+			priority: logs.LevelError,
 			message: func(buf *buffer.Buffer) {
 				buf.AppendString("line 1\nline 2")
 			},
@@ -57,18 +57,21 @@ func TestBuildMessage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := assert.New(t, false)
-			handler := &journalHandler{priority: tt.priority, attrs: tt.handlerAttr}
-			record := &logs.Record{
-				Path:          tt.path,
-				Line:          tt.line,
-				AppendMessage: tt.message,
-				Attrs:         tt.recordAttr,
-			}
-			buf := newJournalTestBuffer(t)
+			l := logs.New(New(), logs.WithLocation(true))
+			defer l.Free()
 
+			warn := l.WARN()
+			record := warn.NewRecord()
+			record.Path = tt.path
+			record.Line = tt.line
+			record.AppendMessage = tt.message
+			record.Attrs = tt.recordAttr
+
+			buf := newJournalTestBuffer(t)
+			handler := warn.Handler().New(tt.priority, tt.handlerAttr).(*journalHandler)
 			handler.buildMessage(buf, record)
 
-			a.Equal(buf.Bytes(), tt.want)
+			a.Equal(string(buf.Bytes()), string(tt.want))
 		})
 	}
 }

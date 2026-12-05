@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build !windows && !plan9 && !js && !drawin
+//go:build !windows && !plan9 && !js && !darwin
 
 package syslog
 
@@ -27,15 +27,17 @@ func newUDPListener(a *assert.Assertion) net.PacketConn {
 func TestBuildOptions(t *testing.T) {
 	a := assert.New(t, false)
 
-	a.PanicString(func() {
-		buildOptions()
-	}, "必须指定 WithDialer")
+	o := buildOptions()
+	a.NotNil(o.dialer)
 
-	o := buildOptions(WithDialer(LocalDial))
+	o = buildOptions(WithDialer(LocalDial))
 	a.StrictEqual(o.facility, FacilityUser).
 		NotNil(o.dialer)
 	hostname, err := os.Hostname()
-	a.NotError(err).Equal(hostname, o.hostname).Empty(o.appName)
+	a.NotError(err).
+		Equal(hostname, o.hostname).
+		Empty(o.appName).
+		Equal(o.sdid, "logs@32473")
 
 	o = buildOptions(WithDialer(LocalDial), WithFacility(FacilityKernel))
 	a.StrictEqual(o.facility, FacilityKernel)

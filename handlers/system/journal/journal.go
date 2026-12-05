@@ -27,11 +27,13 @@ func IsSupported() bool {
 	return false
 }
 
+var handlerPool = &sync.Pool{New: func() any { return &journalHandler{attrs: []logs.Attr{}} }}
+
 type journalHandler struct {
 	priority syslog.Severity // 根 Handler 不参与输出，用 [SeverityUndefined] 作标记，同时用来判断是否为根对象。
 	attrs    []logs.Attr
 	conn     *internal.Conn
-	freeOnce sync.Once
+	isFree   bool
 }
 
 // New 实现了 journal 日志的 [logs.Handler] 接口
@@ -47,11 +49,15 @@ func New() logs.Handler {
 func (h *journalHandler) isRoot() bool { return h.priority == syslog.SeverityUndefined }
 
 func (h *journalHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	return &journalHandler{
-		priority: syslog.GetSeverityByLevel(lv),
-		attrs:    attrs,
-		conn:     h.conn.New(),
-	}
+	hh := handlerPool.Get().(*journalHandler)
+
+	hh.priority = syslog.GetSeverityByLevel(lv)
+	hh.conn = h.conn.New()
+	hh.isFree = false
+	hh.attrs = hh.attrs[:0]
+	hh.attrs = append(hh.attrs, h.attrs...)
+	hh.attrs = append(hh.attrs, attrs...)
+	return hh
 }
 
 func (h *journalHandler) Handle(e *logs.Record) error {
@@ -62,11 +68,15 @@ func (h *journalHandler) Handle(e *logs.Record) error {
 }
 
 func (h *journalHandler) Free() {
-	h.freeOnce.Do(func() {
+	if !h.isFree {
 		if h.isRoot() {
 			h.conn.Close()
+			return
 		} else {
 			h.conn.Free()
 		}
-	})
+
+		h.isFree = true
+		handlerPool.Put(h)
+	}
 }

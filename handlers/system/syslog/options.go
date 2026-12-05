@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build !windows && !plan9 && !js && !drawin
+//go:build !windows && !plan9 && !js && !darwin
 
 package syslog
 
@@ -57,7 +57,7 @@ func buildOptions(o ...Option) *options {
 	}
 
 	if opts.dialer == nil {
-		panic("必须指定 WithDialer")
+		opts.dialer = LocalDial
 	}
 	opts.conn = internal.New(opts.dialer)
 
@@ -66,7 +66,11 @@ func buildOptions(o ...Option) *options {
 	}
 
 	if opts.sdid == "" {
-		opts.sdid = opts.appName + "@32473"
+		if opts.appName != "" {
+			opts.sdid = opts.appName + "@32473"
+		} else {
+			opts.sdid = "logs@32473"
+		}
 	}
 
 	return opts
@@ -74,7 +78,7 @@ func buildOptions(o ...Option) *options {
 
 // WithDialer 指定创建连接的函数
 //
-// NOTE: 此项必须设置
+// 如果为空，则会使用 [LocalDial] 作为默认值。
 func WithDialer(d Dialer) Option { return func(o *options) { o.dialer = d } }
 
 // WithSDID 指定 SD-ID

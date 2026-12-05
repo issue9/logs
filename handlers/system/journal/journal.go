@@ -16,9 +16,7 @@ import (
 	"github.com/issue9/logs/v8/handlers/system/syslog"
 )
 
-const socketPath = "/run/systemd/journal/socket"
-
-func dial() (net.Conn, error) { return net.Dial("unixgram", socketPath) }
+func dial() (net.Conn, error) { return net.Dial("unixgram", "/run/systemd/journal/socket") }
 
 // IsSupported 当前系统是否支持 journal 日志系统
 func IsSupported() bool {
@@ -26,14 +24,12 @@ func IsSupported() bool {
 		c.Close()
 		return true
 	}
-	return true
+	return false
 }
 
 type journalHandler struct {
-	priority syslog.Severity
+	priority syslog.Severity // 根 Handler 不参与输出，用 [SeverityUndefined] 作标记，同时用来判断是否为根对象。
 	attrs    []logs.Attr
-
-	root     bool
 	conn     *internal.Conn
 	freeOnce sync.Once
 }
@@ -44,11 +40,11 @@ type journalHandler struct {
 func New() logs.Handler {
 	return &journalHandler{
 		priority: syslog.SeverityUndefined,
-
-		root: true,
-		conn: internal.New(dial),
+		conn:     internal.New(dial),
 	}
 }
+
+func (h *journalHandler) isRoot() bool { return h.priority == syslog.SeverityUndefined }
 
 func (h *journalHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	return &journalHandler{
@@ -67,7 +63,7 @@ func (h *journalHandler) Handle(e *logs.Record) error {
 
 func (h *journalHandler) Free() {
 	h.freeOnce.Do(func() {
-		if h.root {
+		if h.isRoot() {
 			h.conn.Close()
 		} else {
 			h.conn.Free()

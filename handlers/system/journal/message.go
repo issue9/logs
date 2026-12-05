@@ -24,10 +24,10 @@ func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	appendBufferFunc(buf, "MESSAGE", e.AppendMessage)
 
 	for _, attr := range h.attrs {
-		appendString(buf, attr.K, fmt.Sprint(attr.V))
+		appendString(buf, strings.ToUpper(attr.K), fmt.Sprint(attr.V))
 	}
 	for _, attr := range e.Attrs {
-		appendString(buf, attr.K, fmt.Sprint(attr.V))
+		appendString(buf, strings.ToUpper(attr.K), fmt.Sprint(attr.V))
 	}
 }
 

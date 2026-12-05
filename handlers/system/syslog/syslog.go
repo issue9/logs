@@ -52,9 +52,7 @@ func (h *syslogHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 		panic(fmt.Sprintf("未找到 %v 对应的 syslog 类型", lv))
 	}
 
-	a := make([]logs.Attr, 0, len(h.attrs)+len(attrs))
-	a = append(a, h.attrs...)
-	a = append(a, attrs...)
+	a := append(h.attrs, attrs...)
 
 	h.o.conn.New() // 添加计数
 

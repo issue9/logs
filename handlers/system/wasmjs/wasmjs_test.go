@@ -4,7 +4,7 @@
 
 //go:build js && wasm
 
-package system
+package wasmjs
 
 import (
 	"errors"
@@ -111,7 +111,7 @@ func TestHandle_Args(t *testing.T) {
 	a.Length(cc.args, 4) // date + path + message + attrs(Map)
 
 	a.True(cc.args[0].InstanceOf(js.Global().Get("Date")))
-	a.Contains(cc.args[1].String(), "system_js_test.go:")
+	a.Contains(cc.args[1].String(), "wasmjs_test.go:")
 	a.Equal(cc.args[2].String(), "hello")
 
 	m := cc.args[3]

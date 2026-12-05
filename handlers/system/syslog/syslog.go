@@ -4,6 +4,7 @@
 
 //go:build !windows && !plan9 && !js && !darwin
 
+// Package syslog 提供适配 [RFC5424] 的 [logs.Handler]
 package syslog
 
 import (
@@ -26,7 +27,7 @@ type syslogHandler struct {
 
 var handlerPool = &sync.Pool{New: func() any { return &syslogHandler{attrs: []logs.Attr{}} }}
 
-// New 提供支持 [RFC5424] 的 syslog
+// New 提供支持 [RFC5424] 的 [logs.Handler]
 //
 // [RFC5424]: https://www.rfc-editor.org/rfc/rfc5424
 func New(o ...Option) logs.Handler {

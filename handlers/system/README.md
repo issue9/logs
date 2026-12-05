@@ -21,3 +21,7 @@ PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test -cover ./
 ## windows
 
 使用 eventlog 记录日志。
+
+## macOS
+
+暂时不支持苹果系统的系统日志。

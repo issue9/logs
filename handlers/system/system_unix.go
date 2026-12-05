@@ -12,6 +12,6 @@ import (
 )
 
 // New 创建适合 unix 的系统日志接口
-func New() logs.Handler {
-	return syslog.New(syslog.WithDialer(syslog.LocalDial))
-}
+//
+// 如果需要更多的自定义选项，可使用 [syslog.New] 方法。
+func New() logs.Handler { return syslog.New(syslog.WithDialer(syslog.LocalDial)) }

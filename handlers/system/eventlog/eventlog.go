@@ -4,6 +4,7 @@
 
 //go:build windows
 
+// Package eventlog 提供适配 eventlog 的 [logs.Handler]
 package eventlog
 
 import (

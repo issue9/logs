@@ -18,7 +18,7 @@ import (
 
 // New 创建适合 windows 的系统日志接口
 //
-// source 会采用可执行文件的文件名。
+// source 会采用可执行文件的文件名。如果需要更多的自定义选项，可使用 [eventlog.New] 方法。
 func New() logs.Handler {
 	source, err := os.Executable()
 	if err != nil {

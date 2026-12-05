@@ -4,6 +4,7 @@
 
 //go:build linux
 
+// Package journal 提供适配 journal 日志的 [logs.Handler]
 package journal
 
 import (

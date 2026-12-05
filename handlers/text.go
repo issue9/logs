@@ -12,6 +12,7 @@ import (
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers/internal"
 	"github.com/issue9/logs/v8/writers"
 )
 
@@ -50,7 +51,7 @@ func (h *textHandler) Free() {
 	}
 }
 
-// 同时用于 texthandler 和 termHandler，两种显示的时间格式可能不同。
+// 同时用于 textHandler 和 termHandler，两种显示的时间格式可能不同。
 func (h *textHandler) handle(e *logs.Record) error {
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
@@ -72,7 +73,7 @@ func (h *textHandler) handle(e *logs.Record) error {
 
 	buf.AppendBytes(h.attrs...)
 
-	h.buildAttrs(buf, e.Attrs)
+	internal.AppendAttrsAsText(buf, e.Attrs)
 
 	buf.AppendBytes('\n')
 
@@ -86,7 +87,7 @@ func (h *textHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	defer buf.Free()
 
 	buf.AppendBytes(h.attrs...)
-	h.buildAttrs(buf, attrs)
+	internal.AppendAttrsAsText(buf, attrs)
 
 	hh := textPool.Get().(*textHandler)
 	hh.w = h.w
@@ -96,40 +97,4 @@ func (h *textHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	hh.level = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())
 	hh.isFree = false
 	return hh
-}
-
-func (h *textHandler) buildAttrs(b *buffer.Buffer, attrs []logs.Attr) {
-	for _, p := range attrs {
-		b.AppendBytes(' ').AppendString(p.K).AppendBytes('=')
-		switch v := p.V.(type) {
-		case string:
-			b.AppendString(v)
-		case int:
-			b.AppendInt(int64(v), 10)
-		case int64:
-			b.AppendInt(v, 10)
-		case int32:
-			b.AppendInt(int64(v), 10)
-		case int16:
-			b.AppendInt(int64(v), 10)
-		case int8:
-			b.AppendInt(int64(v), 10)
-		case uint:
-			b.AppendUint(uint64(v), 10)
-		case uint64:
-			b.AppendUint(v, 10)
-		case uint32:
-			b.AppendUint(uint64(v), 10)
-		case uint16:
-			b.AppendUint(uint64(v), 10)
-		case uint8:
-			b.AppendUint(uint64(v), 10)
-		case float32:
-			b.AppendFloat(float64(v), 'f', -1, 32)
-		case float64:
-			b.AppendFloat(v, 'f', -1, 64)
-		default:
-			b.Append(p.V)
-		}
-	}
 }

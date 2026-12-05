@@ -17,3 +17,7 @@ PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test -cover ./
 ## linux
 
 优先使用 journal 的日志系统，如果不支持 journal 日志则会回退到 syslog 日志系统。
+
+## windows
+
+使用 eventlog 记录日志。

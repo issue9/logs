@@ -16,7 +16,7 @@ type Handler interface {
 	// [Record] 中各个字段的名称由处理器自行决定；
 	// 此方法的返回错误会由 [WithErrorHandler] 指定的方法统一处理。
 	//
-	// NOTE: 此方法应该保证输出内容是以换行符作为结尾。
+	// NOTE: 此方法应该保证输出内容与其它内容不在同一行上。
 	Handle(r *Record) error
 
 	// New 根据当前对象的参数派生新的 [Handler] 对象
@@ -28,6 +28,8 @@ type Handler interface {
 	// 对于 attrs 中的重名问题并无规定，只要 [Handler] 自身能处理相应的情况即可。
 	//
 	// NOTE: 即使所有参数与当前实例相同，也应该返回一个新的对象。
+	//
+	// NOTE: attrs 中的键值已经被转换过，不可能为 [AttrMarshaler] 或 [localeutil.Stringer] 类型。
 	New(lv Level, attrs []Attr) Handler
 
 	// Free 释放当前对象

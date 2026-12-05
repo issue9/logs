@@ -12,6 +12,7 @@ import (
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers/internal"
 	"github.com/issue9/logs/v8/handlers/system/syslog"
 )
 
@@ -33,15 +34,8 @@ type journalHandler struct {
 	attrs    []logs.Attr
 
 	root     bool
-	conn     *sharedConn
+	conn     *internal.Conn
 	freeOnce sync.Once
-}
-
-type sharedConn struct {
-	mu   sync.Mutex
-	conn net.Conn
-	refs int
-	dial syslog.Dialer // 方便测试
 }
 
 // New 实现了 journal 日志的 [logs.Handler] 接口
@@ -52,69 +46,15 @@ func New() logs.Handler {
 		priority: syslog.SeverityUndefined,
 
 		root: true,
-		conn: &sharedConn{dial: dial},
+		conn: internal.New(dial),
 	}
 }
 
 func (h *journalHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	h.conn.addRef()
 	return &journalHandler{
 		priority: syslog.GetSeverityByLevel(lv),
 		attrs:    attrs,
-		conn:     h.conn,
-	}
-}
-
-func (c *sharedConn) addRef() {
-	c.mu.Lock()
-	c.refs++
-	c.mu.Unlock()
-}
-
-func (c *sharedConn) releaseRef() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.refs > 0 {
-		c.refs--
-	}
-	if c.refs == 0 {
-		c.close()
-	}
-}
-
-func (c *sharedConn) closeIfIdle() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.refs == 0 {
-		c.close()
-	}
-}
-
-func (c *sharedConn) write(bs []byte) (err error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.conn == nil {
-		c.conn, err = c.dial()
-		if err != nil {
-			return err
-		}
-	}
-
-	if _, err = c.conn.Write(bs); err != nil {
-		c.close()
-		return err
-	}
-
-	return nil
-}
-
-func (c *sharedConn) close() {
-	if c.conn != nil {
-		_ = c.conn.Close()
-		c.conn = nil
+		conn:     h.conn.New(),
 	}
 }
 
@@ -122,15 +62,15 @@ func (h *journalHandler) Handle(e *logs.Record) error {
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
 	h.buildMessage(buf, e)
-	return h.conn.write(buf.Bytes())
+	return h.conn.Write(buf.Bytes())
 }
 
 func (h *journalHandler) Free() {
 	h.freeOnce.Do(func() {
 		if h.root {
-			h.conn.closeIfIdle()
+			h.conn.Close()
 		} else {
-			h.conn.releaseRef()
+			h.conn.Free()
 		}
 	})
 }

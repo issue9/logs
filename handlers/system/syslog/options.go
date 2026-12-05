@@ -9,7 +9,8 @@ package syslog
 import (
 	"net"
 	"os"
-	"sync"
+
+	"github.com/issue9/logs/v8/handlers/internal"
 )
 
 // Dialer 创建连接日志服务的函数类型
@@ -44,11 +45,7 @@ type options struct {
 	facility     Facility
 	octetCounted bool
 
-	// 所有由同一个根 Handler 派生的对象共用一条连接。connMux 同时保护 conn 和 refs。
-
-	connMux  sync.Mutex
-	conn     net.Conn
-	connRefs int
+	conn *internal.Conn
 }
 
 type Option func(*options)
@@ -62,6 +59,7 @@ func buildOptions(o ...Option) *options {
 	if opts.dialer == nil {
 		panic("必须指定 WithDialer")
 	}
+	opts.conn = internal.New(opts.dialer)
 
 	if opts.hostname == "" {
 		opts.hostname, _ = os.Hostname()
@@ -72,63 +70,6 @@ func buildOptions(o ...Option) *options {
 	}
 
 	return opts
-}
-
-// addRef 为派生的 Handler 增加一条连接引用
-func (o *options) addRef() {
-	o.connMux.Lock()
-	o.connRefs++
-	o.connMux.Unlock()
-}
-
-// releaseRef 释放派生 Handler 的连接引用，最后一个引用释放时关闭连接。
-func (o *options) releaseRef() {
-	o.connMux.Lock()
-	defer o.connMux.Unlock()
-
-	if o.connRefs > 0 {
-		o.connRefs--
-	}
-	if o.connRefs == 0 {
-		o.close()
-	}
-}
-
-// 供根 Handler 使用：根 Handler 本身不持有引用，仅当没有派生对象存活时才关闭连接。
-func (o *options) closeIfIdle() {
-	o.connMux.Lock()
-	defer o.connMux.Unlock()
-
-	if o.connRefs == 0 {
-		o.close()
-	}
-}
-
-// 在同一个锁内完成连接的建立、写入和失败重建，保证所有派生 Handler 的写入不会交错。
-func (o *options) write(b []byte) (err error) {
-	o.connMux.Lock()
-	defer o.connMux.Unlock()
-
-	if o.conn == nil {
-		o.conn, err = o.dialer()
-		if err != nil {
-			return err
-		}
-	}
-
-	if _, err := o.conn.Write(b); err != nil {
-		o.close()
-		return err
-	}
-
-	return nil
-}
-
-func (o *options) close() {
-	if o.conn != nil {
-		o.conn.Close()
-		o.conn = nil
-	}
 }
 
 // WithDialer 指定创建连接的函数

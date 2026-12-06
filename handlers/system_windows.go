@@ -4,7 +4,7 @@
 
 //go:build windows
 
-package system
+package handlers
 
 import (
 	"os"
@@ -13,13 +13,13 @@ import (
 	"strings"
 
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/handlers/system/eventlog"
+	"github.com/issue9/logs/v8/handlers/eventlog"
 )
 
-// New 创建适合 windows 的系统日志接口
+// NewSystem 构建写入当前系统日志的 [logs.Handler] 实现
 //
-// source 会采用可执行文件的文件名。如果需要更多的自定义选项，可使用 [eventlog.New] 方法。
-func New() logs.Handler {
+// 底层使用 [eventlog.New]，source 会采用可执行文件的文件名。
+func NewSystem() logs.Handler {
 	source, err := os.Executable()
 	if err != nil {
 		panic(err)

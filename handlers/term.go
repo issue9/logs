@@ -32,7 +32,7 @@ var defaultTermColors = map[logs.Level]colors.Color{
 	logs.LevelFatal: colors.Red,
 }
 
-// NewTerm 返回将 [logs.Record] 写入终端的对象
+// NewTerm 构建将日志写入终端的 [logs.Handler] 实现
 //
 // w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，
 // 如果是其它的实现者则会带控制字符一起输出；

@@ -10,6 +10,7 @@ type nopHandler struct{}
 
 var nop = &nopHandler{}
 
+// NewNop 构建一个不写入任何对象的 [logs.Handler] 实现
 func NewNop() logs.Handler                                     { return nop }
 func (h *nopHandler) Handle(*logs.Record) error                { return nil }
 func (h *nopHandler) Free()                                    {}

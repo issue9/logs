@@ -14,7 +14,7 @@ import (
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
 	"github.com/issue9/logs/v8/handlers/internal"
-	"github.com/issue9/logs/v8/handlers/system/syslog"
+	"github.com/issue9/logs/v8/handlers/syslog"
 )
 
 func dial() (net.Conn, error) { return net.Dial("unixgram", "/run/systemd/journal/socket") }

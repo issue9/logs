@@ -27,7 +27,7 @@ type textHandler struct {
 	isFree     bool
 }
 
-// NewText 返回将 [logs.Record] 以普通文本的形式写入 w 的对象
+// NewText 构建将日志以文本格式写入 w 的 [logs.Handler] 实现
 func NewText(w io.Writer, timeLayout string) logs.Handler {
 	if timeLayout == "" {
 		timeLayout = time.RFC3339

@@ -27,7 +27,7 @@ type jsonHandler struct {
 	isFree bool
 }
 
-// NewJSON 返回将 [logs.Record] 以 JSON 的形式写入 w 的对象
+// NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
 func NewJSON(w io.Writer) logs.Handler {
 	h := jsonPool.Get().(*jsonHandler)
 	h.w = writers.Lock(w)

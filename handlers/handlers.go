@@ -2,5 +2,5 @@
 //
 // SPDX-License-Identifier: MIT
 
-// Packages handlers [logs.Handler] 的各类实现
+// Packages handlers 提供 [logs.Handler] 的各类实现
 package handlers

@@ -3,6 +3,9 @@ languages:
 - zh-Hans
 - cmn-Hans
 messages:
+- key: "%s can not contain the path separator"
+  message:
+    msg: "%s 不能包含路径分隔符"
 - key: "%s is not dir"
   message:
     msg: "%s 并不是目录"

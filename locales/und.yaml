@@ -1,6 +1,9 @@
 languages:
 - und
 messages:
+- key: "%s can not contain the path separator"
+  message:
+    msg: "%s can not contain the path separator"
 - key: "%s is not dir"
   message:
     msg: "%s is not dir"

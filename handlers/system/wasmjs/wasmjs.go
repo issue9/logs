@@ -5,6 +5,10 @@
 //go:build js && wasm
 
 // Package wasmjs 提供适配浏览器端的 [logs.Handler]
+//
+// 可使用以下代码进行测试：
+//
+//	PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test -cover ./
 package wasmjs
 
 import (

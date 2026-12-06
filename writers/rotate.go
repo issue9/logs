@@ -52,10 +52,10 @@ func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 		panic("参数 size 不能小于 0")
 	}
 	if strings.ContainsAny(prefix, `/\`) {
-		return nil, localeutil.Error("prefix 不能包含路径分隔符 / 或 \\")
+		return nil, localeutil.Error("%s can not contain the path separator", "prefix")
 	}
 	if strings.ContainsAny(ext, `/\`) {
-		return nil, localeutil.Error("ext 不能包含路径分隔符 / 或 \\")
+		return nil, localeutil.Error("%s can not contain the path separator", "ext")
 	}
 	if ext != "" && !strings.HasPrefix(ext, ".") {
 		ext = "." + ext

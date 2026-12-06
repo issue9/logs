@@ -9,10 +9,11 @@ package journal
 import (
 	"bytes"
 	"encoding/binary"
-	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/issue9/conv"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -32,10 +33,10 @@ func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	appendBufferFunc(buf, "MESSAGE", e.AppendMessage)
 
 	for _, attr := range h.attrs {
-		appendString(buf, strings.ToUpper(attr.K), fmt.Sprint(attr.V))
+		appendString(buf, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
 	}
 	for _, attr := range e.Attrs {
-		appendString(buf, strings.ToUpper(attr.K), fmt.Sprint(attr.V))
+		appendString(buf, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
 	}
 }
 

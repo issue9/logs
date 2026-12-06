@@ -1,5 +1,7 @@
 github.com/issue9/assert/v6 v6.0.1 h1:C63IEHCWTNOgdlp1/PmcyoH2Kpw6d8E6h2uhudgoNoo=
 github.com/issue9/assert/v6 v6.0.1/go.mod h1:DQzNg34S8ymyEVzHtPpujoKJBLiyWLUhiWZ5PafcwFc=
+github.com/issue9/conv v1.5.0 h1:khJTq7Sqm38kw7HKzHLPI0LM3I4OX4MYEk9Pg2Rov+4=
+github.com/issue9/conv v1.5.0/go.mod h1:/IqieWlsPzVOP5jHaFb2egRdtpFT7sC5Kvsf2wltUS0=
 github.com/issue9/errwrap v0.4.1 h1:z4BMixLseBpqOkpzou9ki7aMuyiwwHBRChUsb8Le1Lo=
 github.com/issue9/errwrap v0.4.1/go.mod h1:Dr0+tEAkhN9hd2s73eKwLwfXG6Geve9fKSwW1pceL6Q=
 github.com/issue9/localeutil v0.35.2 h1:zyP1ZlZgvE1GO+gfr3dpWCR/R0mHSv7cfzH6vASKEQg=

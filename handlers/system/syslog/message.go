@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/issue9/conv"
+
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
 )
@@ -100,7 +102,7 @@ func appendSD(buf *buffer.Buffer, sdid string, attrs1, attrs2 []logs.Attr) {
 
 func appendSDKV(buf *buffer.Buffer, attr logs.Attr) {
 	buf.AppendBytes(' ').AppendString(attr.K).AppendString(`="`)
-	buf.AppendString(escapeSDReplacer.Replace(fmt.Sprint(attr.V)))
+	buf.AppendString(escapeSDReplacer.Replace(conv.MustString(attr.V, "")))
 	buf.AppendBytes('"')
 }
 

@@ -2,6 +2,7 @@ module github.com/issue9/logs/v8
 
 require (
 	github.com/issue9/assert/v6 v6.0.1
+	github.com/issue9/conv v1.5.0
 	github.com/issue9/errwrap v0.4.1
 	github.com/issue9/localeutil v0.35.2
 	github.com/issue9/term/v3 v3.5.2

@@ -83,11 +83,11 @@ func TestHandle_Levels(t *testing.T) {
 			cc.reset()
 			tt.log()
 
-			a.True(cc.called, "console 方法未被调用")
-			a.Equal(cc.method, tt.method)
-			a.Length(cc.args, 2) // message + attrs(Map)
-			a.Equal(cc.args[0].String(), "msg")
-			a.True(cc.args[1].InstanceOf(js.Global().Get("Map")))
+			a.True(cc.called, "console 方法未被调用").
+				Equal(cc.method, tt.method).
+				Length(cc.args, 2). // message + attrs(Map)
+				Equal(cc.args[0].String(), "msg").
+				True(cc.args[1].InstanceOf(js.Global().Get("Map")))
 		})
 	}
 }
@@ -106,28 +106,28 @@ func TestHandle_Args(t *testing.T) {
 	child := l.New(map[string]any{"child": 2})
 	child.WARN().NewRecord().With("ok", true).String("hello")
 
-	a.True(cc.called)
-	a.Equal(cc.method, "warn")
-	a.Length(cc.args, 4) // date + path + message + attrs(Map)
+	a.True(cc.called).
+		Equal(cc.method, "warn").
+		Length(cc.args, 4) // date + path + message + attrs(Map)
 
-	a.True(cc.args[0].InstanceOf(js.Global().Get("Date")))
-	a.Contains(cc.args[1].String(), "wasmjs_test.go:")
-	a.Equal(cc.args[2].String(), "hello")
+	a.True(cc.args[0].InstanceOf(js.Global().Get("Date"))).
+		Contains(cc.args[1].String(), "wasmjs_test.go:").
+		Equal(cc.args[2].String(), "hello")
 
 	m := cc.args[3]
 	a.True(m.InstanceOf(js.Global().Get("Map")))
 
 	root := m.Call("get", "root")
-	a.Equal(root.Type(), js.TypeString)
-	a.Equal(root.String(), "r")
+	a.Equal(root.Type(), js.TypeString).
+		Equal(root.String(), "r")
 
 	childAttr := m.Call("get", "child")
-	a.Equal(childAttr.Type(), js.TypeNumber)
-	a.Equal(childAttr.Float(), float64(2))
+	a.Equal(childAttr.Type(), js.TypeNumber).
+		Equal(childAttr.Float(), float64(2))
 
 	ok := m.Call("get", "ok")
-	a.Equal(ok.Type(), js.TypeBoolean)
-	a.True(ok.Bool())
+	a.Equal(ok.Type(), js.TypeBoolean).
+		True(ok.Bool())
 }
 
 func TestNew_MergeAttrs(t *testing.T) {
@@ -137,10 +137,10 @@ func TestNew_MergeAttrs(t *testing.T) {
 	h2 := h.New(logs.LevelInfo, []logs.Attr{{K: "a", V: 1}}).(*jsHandler)
 	h3 := h2.New(logs.LevelWarn, []logs.Attr{{K: "b", V: 2}}).(*jsHandler)
 
-	a.Equal(h3.level, logs.LevelWarn)
-	a.Length(h3.attrs, 2)
-	a.Equal(h3.attrs[0].K, "a")
-	a.Equal(h3.attrs[1].K, "b")
+	a.Equal(h3.funcName, "warn").
+		Length(h3.attrs, 2).
+		Equal(h3.attrs[0].K, "a").
+		Equal(h3.attrs[1].K, "b")
 }
 
 func TestJSValue(t *testing.T) {

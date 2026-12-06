@@ -22,8 +22,8 @@ import (
 )
 
 type jsHandler struct {
-	level logs.Level
-	attrs []logs.Attr
+	funcName string
+	attrs    []logs.Attr
 }
 
 // New 声明用于浏览器端的 [logs.Handler] 实现
@@ -31,24 +31,26 @@ type jsHandler struct {
 // 仅是简单地将日志转换到浏览器的 console 实例中。
 func New() logs.Handler { return &jsHandler{} }
 
-func (h *jsHandler) Handle(e *logs.Record) error {
-	var call string
-	switch h.level {
+func getFuncNameByLevel(lv logs.Level) string {
+	switch lv {
 	case logs.LevelDebug:
-		call = "debug"
+		return "debug"
 	case logs.LevelError:
-		call = "error"
+		return "error"
 	case logs.LevelFatal:
-		call = "error"
+		return "error"
 	case logs.LevelInfo:
-		call = "info"
+		return "info"
 	case logs.LevelTrace:
-		call = "debug"
+		return "debug"
 	case logs.LevelWarn:
-		call = "warn"
+		return "warn"
+	default:
+		return "info"
 	}
-	return h.handle(e, call)
 }
+
+func (h *jsHandler) Handle(e *logs.Record) error { return h.handle(e, h.funcName) }
 
 // call 为 console.info 等方法的名称，比如 info 和 error 等
 func (h *jsHandler) handle(e *logs.Record, call string) error {
@@ -83,8 +85,8 @@ func (h *jsHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	a = append(a, h.attrs...)
 	a = append(a, attrs...)
 	return &jsHandler{
-		level: lv,
-		attrs: a,
+		funcName: getFuncNameByLevel(lv),
+		attrs:    a,
 	}
 }
 

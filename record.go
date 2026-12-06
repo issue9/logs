@@ -52,7 +52,13 @@ type (
 	}
 
 	Attr struct {
+		// K 为属性的名称
+		//
+		// 该值在不同的 [logs.Handler] 中会有不同的约束。
+		// 比如在 journal 中要求名称不能以下划线或是数字开头。
+		// 所以需要根据自己适配的 [los.Handler] 实现，注意该值是否会合规。
 		K string
+
 		V any
 	}
 )

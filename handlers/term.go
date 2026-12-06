@@ -34,9 +34,8 @@ var defaultTermColors = map[logs.Level]colors.Color{
 
 // NewTerm 构建将日志写入终端的 [logs.Handler] 实现
 //
-// w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，
-// 如果是其它的实现者则会带控制字符一起输出；
-// foreColors 表示各类别信息的字符颜色，背景始终是默认色，未指定的颜色会从 [defaultTermColors] 获取；
+// w 表示终端的接口，可以是 [os.Stderr] 或是 [os.Stdout]，如果是其它则会带控制字符一起输出；
+// foreColors 表示各类别信息的字符颜色，背景始终是默认色。如果为 nil，会使用一个默认的值；
 func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout string) logs.Handler {
 	if w == nil {
 		panic("参数 w 不能为空")

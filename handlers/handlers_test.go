@@ -22,9 +22,7 @@ var _ logs.AttrMarshaler = marshalObject("")
 
 func (o marshalObject) MarshalAttr() string { return string(o) }
 
-func (o marshalObject) MarshalJSON() ([]byte, error) {
-	return json.Marshal(string(o))
-}
+func (o marshalObject) MarshalJSON() ([]byte, error) { return json.Marshal(string(o)) }
 
 func (o marshalErrObject) MarshalJSON() ([]byte, error) {
 	return nil, errors.New("marshal json error")

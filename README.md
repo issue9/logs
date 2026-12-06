@@ -19,9 +19,12 @@ BenchmarkLogsJSONPositive-4   	65887180	       578.6 ns/op	      40 B/op	       
 ```
 
 ```go
-import "github.com/issue9/logs/v8"
+import (
+	"github.com/issue9/logs/v8"
+	"github.com/issue9/logs/v8/handlers"
+)
 
-l := logs.New(logs.NewTextHandler(...))
+l := logs.New(handlers.NewTextHandler(...))
 l.DEBUG().Print("debug start...")
 
 l.ERROR().AppendAttrs(map[string]interface{}{"k1":"v1"})
@@ -31,7 +34,7 @@ l.ERROR().Printf("带默认参数 k1=v1") // 不用 With 指定 k1，err 全都�
 安装
 ---
 
-```shell
+```bash
 go get github.com/issue9/logs/v8
 ```
 

@@ -49,6 +49,8 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout str
 	for l, cc := range defaultTermColors {
 		if c, found := foreColors[l]; found {
 			cc = c
+		} else {
+			cc = colors.Default
 		}
 		levels[l] = []byte("[" + colors.Sprint(colors.Normal, cc, colors.Default, l.String()) + "]")
 	}

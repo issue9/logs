@@ -52,8 +52,8 @@ func NewSMTP(username, password, subject, host string, sendTo []string) io.Write
 // 像 To,From 这些内容都是固定的，可以先写入到缓存中，这样
 // 这后就不需要再次构造这些内容。
 func (s *smtpWriter) init() {
-	cache := errwrap.Buffer{}
-	cache.Grow(1024)
+	cache := errwrap.NewBytesBuffer()
+	cache.Writer.Grow(1024)
 
 	// to
 	cache.WString("To: ").WString(strings.Join(s.sendTo, ", ")).WString("\r\n")
@@ -70,7 +70,7 @@ func (s *smtpWriter) init() {
 	// contentType
 	cache.WString(`Content-Type: text/plain; charset="utf-8"`).WString("\r\n\r\n")
 
-	s.cache = cache.Bytes()
+	s.cache = cache.Writer.Bytes()
 
 	// 去掉端口部分
 	h, _, err := net.SplitHostPort(s.host)

@@ -119,21 +119,6 @@ func (o *Options) Location() bool { return o.location }
 // CreatedFormat 是否会生成时间
 func (o *Options) Created() bool { return o.created }
 
-// SetLocation 设置是否输出位置信息
-func (o *Options) SetLocation(v bool) { o.location = v }
-
-// SetCreated 是否显示日期
-func (o *Options) SetCreated(v bool) { o.created = v }
-
-// SetLocale 改变本地化对象
-//
-// 切换本地化对象，会影响后续实现了 [localeutil.Stringer] 对象的输出，
-// 但是对已经存在的对象不会有影响，比如已经由 AppendAttrs 添加的属性。
-func (o *Options) SetLocale(p *localeutil.Printer) { o.printer = p }
-
-// SetDetail 是否显示错误的堆栈信息
-func (o *Options) SetDetail(v bool) { o.detail = v }
-
 func (o *Options) Detail() bool { return o.detail }
 
 // Enable 允许的日志通道

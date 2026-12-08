@@ -71,13 +71,6 @@ func TestLogger_location(t *testing.T) {
 	val = buf.String()
 	a.Contains(val, "logger_test.go:70").
 		Contains(val, "logger.Print")
-
-	buf.Reset()
-	l.Options().SetLocation(false)
-	l.ERROR().Printf("caller=false")
-	val = buf.String()
-	a.NotContains(val, "logger_test.go").
-		Contains(val, "caller=false")
 }
 
 func TestLogger_Error(t *testing.T) {
@@ -110,7 +103,7 @@ func TestLogger_New(t *testing.T) {
 	a.Contains(buf.String(), "err1").
 		Contains(buf.String(), "k1=v1").
 		Contains(buf.String(), "a1=v1").
-		Contains(buf.String(), "logger_test.go:109")
+		Contains(buf.String(), "logger_test.go:102")
 
 	buf.Reset()
 	err.NewRecord().With("k2", "v2").Printf("err2")
@@ -175,7 +168,7 @@ func TestLogger_LogLogger(t *testing.T) {
 
 	info := l.INFO().LogLogger()
 	info.Print("abc")
-	a.Contains(buf.String(), "logger_test.go:177") // 行数是否正确
+	a.Contains(buf.String(), "logger_test.go:170") // 行数是否正确
 
 	// Enable 未设置 LevelWarn
 	buf.Reset()

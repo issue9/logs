@@ -82,7 +82,7 @@ func findAttr(attrs1, attrs2 []logs.Attr, name string) string {
 
 // appendSD 将 attrs 作为 STRUCTURED-DATA 中的 attrs 元素输出
 func appendSD(buf *buffer.Buffer, sdid string, attrs1, attrs2 []logs.Attr) {
-	if len(attrs1) == 0 {
+	if len(attrs1) == 0 && len(attrs2) == 0 {
 		buf.AppendBytes('-')
 		return
 	}

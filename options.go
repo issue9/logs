@@ -23,7 +23,7 @@ const (
 	NanoLayout  = "15:04:05.000000000"
 )
 
-type ErrorHandler = func(error)
+type ErrorHandler = func(any)
 
 // Options 日志的全局设置对象
 type Options struct {
@@ -49,7 +49,7 @@ func buildOptions(o ...Option) *Options {
 	}
 
 	if ret.errhandler == nil {
-		ret.errhandler = func(err error) { fmt.Fprint(os.Stderr, err.Error()) }
+		ret.errhandler = func(err any) { fmt.Fprint(os.Stderr, err) }
 	}
 
 	return ret

@@ -103,7 +103,7 @@ func New(h Handler, o ...Option) *Logs {
 // New 声明一组带有 attrs 属性的日志
 func (logs *Logs) New(attrs map[string]any) *Logs {
 	if logs.freeState == freeStateFree {
-		panic("该对象已经被释放")
+		panic("当前对象已经被释放")
 	}
 
 	attrsSlice := map2Slice(logs.Options().printer, attrs)

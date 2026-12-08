@@ -79,6 +79,8 @@ func (l *Logger) NewRecord() *Record {
 	return e
 }
 
+func (l *Logger) With(k string, v any) *Record { return l.NewRecord().With(k, v) }
+
 // depth 表示调用此方法的位置；
 func (e *Record) initLocationCreated(depth int) {
 	if e.Options().Location() {

@@ -56,7 +56,7 @@ func (s *smtpWriter) init() {
 	cache.Grow(1024)
 
 	// to
-	cache.WString("To: ").WString(strings.Join(s.sendTo, ";")).WString("\r\n")
+	cache.WString("To: ").WString(strings.Join(s.sendTo, ", ")).WString("\r\n")
 
 	// from
 	cache.WString("From: ").WString(s.username).WString("\r\n")

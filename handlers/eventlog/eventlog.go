@@ -97,7 +97,7 @@ func (h *eventlogHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 	hh := handlerPool.Get().(*eventlogHandler)
 	hh.log = h.getLogFunc(lv)
 	hh.eid = h.eid
-	hh.attrs = buf.Bytes()
+	hh.attrs = append(hh.attrs, buf.Bytes()...) // buf 会放回池中，不能直接使用
 	hh.el = nil
 	hh.isFree = false
 	return hh
@@ -106,6 +106,7 @@ func (h *eventlogHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
 func (h *eventlogHandler) Free() {
 	if !h.isFree {
 		h.isFree = true
+		h.attrs = h.attrs[:0]
 		if h.isRoot() {
 			h.el.Close()
 		}

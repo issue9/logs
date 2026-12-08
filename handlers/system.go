@@ -10,5 +10,10 @@ import "github.com/issue9/logs/v8"
 
 // NewSystem 构建写入当前系统日志的 [logs.Handler] 实现
 //
-// 暂时不支持 macOS 和 plan9，会直接 panic。
-func NewSystem() logs.Handler { panic("暂不支持") }
+// 暂时不支持当前系统，如果未指定 fallback，会直接 panic 否则返回 fallback 作为默认实现。
+func NewSystem(fallback logs.Handler) logs.Handler {
+	if fallback == nil {
+		panic("暂不支持")
+	}
+	return fallback
+}

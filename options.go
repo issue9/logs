@@ -49,9 +49,7 @@ func buildOptions(o ...Option) *Options {
 	}
 
 	if ret.errhandler == nil {
-		ret.errhandler = func(err error) {
-			fmt.Fprint(os.Stderr, err.Error())
-		}
+		ret.errhandler = func(err error) { fmt.Fprint(os.Stderr, err.Error()) }
 	}
 
 	return ret
@@ -60,7 +58,7 @@ func buildOptions(o ...Option) *Options {
 // WithErrorHandler 指定错误处理方式
 //
 // 当 [Handler.Handle] 方法返回错误时，会调用此方法作最后的补救措施。
-// 如果未指定此方法，则会直接输出到 [os.Stderr]。
+// 如果未指定此方法，则会将错误信息输出到 [os.Stderr] 作为默认的处理方式。
 func WithErrorHandler(eh ErrorHandler) Option { return func(o *Options) { o.errhandler = eh } }
 
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
@@ -128,6 +126,9 @@ func (o *Options) SetLocation(v bool) { o.location = v }
 func (o *Options) SetCreated(v bool) { o.created = v }
 
 // SetLocale 改变本地化对象
+//
+// 切换本地化对象，会影响后续实现了 [localeutil.Stringer] 对象的输出，
+// 但是对已经存在的对象不会有影响，比如已经由 AppendAttrs 添加的属性。
 func (o *Options) SetLocale(p *localeutil.Printer) { o.printer = p }
 
 // SetDetail 是否显示错误的堆栈信息

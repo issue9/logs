@@ -10,6 +10,7 @@ package logs
 // 只有由 [Handler.New] 构建的对象才会真正地参与内容输出。
 // 所以像 [handlers.Dispatch] 这种本身的 Handle 不作为，
 // 而由 [Handler.New] 返回的 [Handler.Handle] 有处理能力是可行的。
+// 用户也不应该直接调用根 Handler 的 Handle 输出内容，可能会失败。
 type Handler interface {
 	// Handle 将 [Record] 写入日志
 	//

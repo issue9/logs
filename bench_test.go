@@ -15,6 +15,59 @@ import (
 	"github.com/issue9/logs/v8/handlers"
 )
 
+func BenchmarkLogs_New(b *testing.B) {
+	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewNop()) })
+	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewJSON(&bytes.Buffer{})) })
+	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewText(&bytes.Buffer{}, "")) })
+	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewTerm(&bytes.Buffer{}, nil, "")) })
+}
+
+func benchmarkLogs_New(b *testing.B, h logs.Handler) {
+	a := assert.New(b, false)
+	l := logs.New(h)
+	a.NotNil(l)
+
+	b.Run("attrs=nil", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(nil)
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=[]", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=1", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=3", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3})
+			ll.Free()
+		}
+	})
+
+	b.Run("attrs=5", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5})
+			ll.Free()
+		}
+	})
+}
+
 func BenchmarkOptions_IsEnabled(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)

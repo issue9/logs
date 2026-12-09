@@ -7,6 +7,7 @@ package handlers
 import (
 	"bytes"
 	"testing"
+	"time"
 
 	"github.com/issue9/assert/v6"
 	"github.com/issue9/localeutil"
@@ -27,94 +28,74 @@ func dispatch() logs.Handler {
 
 func merge() logs.Handler { return Merge(NewJSON(&bytes.Buffer{}), NewText(&bytes.Buffer{}, "")) }
 
-func BenchmarkLogs_New(b *testing.B) {
-	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, NewNop()) })
-	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, NewJSON(&bytes.Buffer{})) })
-	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, NewText(&bytes.Buffer{}, "")) })
-	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, NewTerm(&bytes.Buffer{}, nil, "")) })
-	b.Run("Merge", func(b *testing.B) { benchmarkLogs_New(b, merge()) })
-	b.Run("Dispatch", func(b *testing.B) { benchmarkLogs_New(b, dispatch()) })
+func BenchmarkHandler_Prepare(b *testing.B) {
+	b.Run("NOP", func(b *testing.B) { benchmarkHandler_Prepare(b, NewNop()) })
+	b.Run("JSON", func(b *testing.B) { benchmarkHandler_Prepare(b, NewJSON(&bytes.Buffer{})) })
+	b.Run("Text", func(b *testing.B) { benchmarkHandler_Prepare(b, NewText(&bytes.Buffer{}, "")) })
+	b.Run("Term", func(b *testing.B) { benchmarkHandler_Prepare(b, NewTerm(&bytes.Buffer{}, nil, "")) })
+	b.Run("Merge", func(b *testing.B) { benchmarkHandler_Prepare(b, merge()) })
+	b.Run("Dispatch", func(b *testing.B) { benchmarkHandler_Prepare(b, dispatch()) })
 }
 
-func BenchHandler(b *testing.B) {
-	b.Run("Nop", func(b *testing.B) { benchHandler(NewNop(), b) })
-	b.Run("JSON", func(b *testing.B) { benchHandler(NewJSON(new(bytes.Buffer)), b) })
-	b.Run("Text", func(b *testing.B) { benchHandler(NewText(new(bytes.Buffer), ""), b) })
-	b.Run("Term", func(b *testing.B) { benchHandler(NewTerm(new(bytes.Buffer), nil, ""), b) })
-	b.Run("Merge", func(b *testing.B) { benchHandler(merge(), b) })
-	b.Run("Dispatch", func(b *testing.B) { benchHandler(dispatch(), b) })
+func BenchmarkHandler_Handle(b *testing.B) {
+	b.Run("Nop", func(b *testing.B) { benchHandler_Handle(NewNop(), b) })
+	b.Run("JSON", func(b *testing.B) { benchHandler_Handle(NewJSON(new(bytes.Buffer)), b) })
+	b.Run("Text", func(b *testing.B) { benchHandler_Handle(NewText(new(bytes.Buffer), ""), b) })
+	b.Run("Term", func(b *testing.B) { benchHandler_Handle(NewTerm(new(bytes.Buffer), nil, ""), b) })
+	b.Run("Merge", func(b *testing.B) { benchHandler_Handle(merge(), b) })
+	b.Run("Dispatch", func(b *testing.B) { benchHandler_Handle(dispatch(), b) })
 }
 
-func benchmarkLogs_New(b *testing.B, h logs.Handler) {
+func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 	a := assert.New(b, false)
 	l := logs.New(h)
 	a.NotNil(l)
 
-	b.Run("attrs=nil", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			ll := l.New(nil)
-			ll.Free()
-		}
-	})
-
-	b.Run("attrs=[]", func(b *testing.B) {
-		b.ReportAllocs()
-		for b.Loop() {
-			ll := l.New(map[string]any{})
-			ll.Free()
-		}
-	})
-
 	b.Run("attrs=1", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			ll := l.New(map[string]any{"k1": 1})
-			ll.Free()
+			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}})
 		}
 	})
 
 	b.Run("attrs=3", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3})
-			ll.Free()
+			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}})
 		}
 	})
 
 	b.Run("attrs=5", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			ll := l.New(map[string]any{"k1": 1, "k2": 2, "k3": 3, "k4": 4, "k5": 5})
-			ll.Free()
+			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}, {K: "K4", V: 4}, {K: "k5", V: 5}})
 		}
 	})
 }
 
-func benchHandler(h logs.Handler, b *testing.B) {
+func benchHandler_Handle(h logs.Handler, b *testing.B) {
 	l := logs.New(h)
 	l.Options().Enable(logs.LevelError)
 	err := l.ERROR()
 
-	b.Run("default", func(b *testing.B) {
+	b.Run("attr=nil", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			err.String("err")
 		}
 	})
 
-	b.Run("record.with", func(b *testing.B) {
+	b.Run("attr=3", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			e := err.NewRecord().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang"))
 			e.String("err")
 		}
 	})
-
-	b.Run("logger.New", func(b *testing.B) {
+	b.Run("attr=5", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			e := err.New(map[string]any{"k1": "v1", "k2": 2, "k3": localeutil.Phrase("lang")})
+			e := err.NewRecord().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang")).With("k4", time.Now()).With("k5", nil)
 			e.String("err")
 		}
 	})

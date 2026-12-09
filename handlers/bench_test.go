@@ -14,11 +14,35 @@ import (
 	"github.com/issue9/logs/v8"
 )
 
+func dispatch() logs.Handler {
+	return Dispatch(map[logs.Level]logs.Handler{
+		logs.LevelInfo:  NewText(new(bytes.Buffer), ""),
+		logs.LevelDebug: NewJSON(new(bytes.Buffer)),
+		logs.LevelTrace: NewJSON(new(bytes.Buffer)),
+		logs.LevelWarn:  NewJSON(new(bytes.Buffer)),
+		logs.LevelError: NewJSON(new(bytes.Buffer)),
+		logs.LevelFatal: NewJSON(new(bytes.Buffer)),
+	})
+}
+
+func merge() logs.Handler { return Merge(NewJSON(&bytes.Buffer{}), NewText(&bytes.Buffer{}, "")) }
+
 func BenchmarkLogs_New(b *testing.B) {
 	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, NewNop()) })
 	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, NewJSON(&bytes.Buffer{})) })
 	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, NewText(&bytes.Buffer{}, "")) })
 	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, NewTerm(&bytes.Buffer{}, nil, "")) })
+	b.Run("Merge", func(b *testing.B) { benchmarkLogs_New(b, merge()) })
+	b.Run("Dispatch", func(b *testing.B) { benchmarkLogs_New(b, dispatch()) })
+}
+
+func BenchHandler(b *testing.B) {
+	b.Run("Nop", func(b *testing.B) { benchHandler(NewNop(), b) })
+	b.Run("JSON", func(b *testing.B) { benchHandler(NewJSON(new(bytes.Buffer)), b) })
+	b.Run("Text", func(b *testing.B) { benchHandler(NewText(new(bytes.Buffer), ""), b) })
+	b.Run("Term", func(b *testing.B) { benchHandler(NewTerm(new(bytes.Buffer), nil, ""), b) })
+	b.Run("Merge", func(b *testing.B) { benchHandler(merge(), b) })
+	b.Run("Dispatch", func(b *testing.B) { benchHandler(dispatch(), b) })
 }
 
 func benchmarkLogs_New(b *testing.B, h logs.Handler) {
@@ -66,27 +90,6 @@ func benchmarkLogs_New(b *testing.B, h logs.Handler) {
 		}
 	})
 }
-
-func BenchmarkMerge(b *testing.B) {
-	benchHandler(Merge(NewText(new(bytes.Buffer), ""), NewJSON(new(bytes.Buffer))), b)
-}
-
-func BenchmarkDispatch(b *testing.B) {
-	benchHandler(Dispatch(map[logs.Level]logs.Handler{
-		logs.LevelInfo:  NewText(new(bytes.Buffer), ""),
-		logs.LevelDebug: NewJSON(new(bytes.Buffer)),
-		logs.LevelTrace: NewJSON(new(bytes.Buffer)),
-		logs.LevelWarn:  NewJSON(new(bytes.Buffer)),
-		logs.LevelError: NewJSON(new(bytes.Buffer)),
-		logs.LevelFatal: NewJSON(new(bytes.Buffer)),
-	}), b)
-}
-
-func BenchmarkNewText(b *testing.B) { benchHandler(NewText(new(bytes.Buffer), ""), b) }
-
-func BenchmarkNewJSON(b *testing.B) { benchHandler(NewJSON(new(bytes.Buffer)), b) }
-
-func BenchmarkNewTerm(b *testing.B) { benchHandler(NewTerm(new(bytes.Buffer), nil, ""), b) }
 
 func benchHandler(h logs.Handler, b *testing.B) {
 	l := logs.New(h)

@@ -8,8 +8,6 @@
 package syslog
 
 import (
-	"fmt"
-
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
 )
@@ -44,11 +42,7 @@ func (h *syslogHandler) Handle(e *logs.Record, l *logs.Logger) error {
 }
 
 func (h *syslogHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	s := GetSeverityByLevel(lv)
-	if s == SeverityUndefined {
-		panic(fmt.Sprintf("未找到 %v 对应的 syslog 类型", lv))
-	}
-	h.severities[l] = s
+	h.severities[l] = GetSeverityByLevel(lv)
 	h.attrs[l] = attrs
 }
 

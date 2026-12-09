@@ -59,7 +59,7 @@ func buildOptions(o ...Option) *options {
 	if opts.dialer == nil {
 		opts.dialer = LocalDial
 	}
-	opts.conn = internal.New(opts.dialer)
+	opts.conn = internal.NewConn(opts.dialer)
 
 	if opts.hostname == "" {
 		opts.hostname, _ = os.Hostname()

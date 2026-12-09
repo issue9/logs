@@ -16,7 +16,7 @@ type Conn struct {
 	conn net.Conn
 }
 
-func New(d func() (net.Conn, error)) *Conn { return &Conn{dial: d} }
+func NewConn(d func() (net.Conn, error)) *Conn { return &Conn{dial: d} }
 
 // Close 关闭链接
 func (c *Conn) Close() {

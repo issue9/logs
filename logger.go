@@ -169,13 +169,13 @@ func (l *Logger) New(attrs map[string]any) *Logger {
 }
 
 func (l *Logger) newFromSlice(attrs []Attr) *Logger {
-	ll := loggerPool.Get().(*Logger)
-	ll.level = l.level
-	ll.attrs = append(ll.attrs, l.attrs...)
-	ll.attrs = append(ll.attrs, attrs...)
-	ll.logs = l.logs
-	ll.logs.Handler().Prepare(ll, ll.level, ll.attrs)
-	return ll
+	ret := loggerPool.Get().(*Logger)
+	ret.level = l.level
+	ret.attrs = append(ret.attrs, l.attrs...)
+	ret.attrs = append(ret.attrs, attrs...)
+	ret.logs = l.logs
+	ret.logs.Handler().Prepare(ret, ret.level, ret.attrs)
+	return ret
 }
 
 // LogLogger 将当前对象转换成标准库的日志对象

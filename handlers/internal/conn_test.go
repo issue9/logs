@@ -16,7 +16,7 @@ func TestConn(t *testing.T) {
 	a := assert.New(t, false)
 
 	var servers []net.Conn
-	conn := New(func() (net.Conn, error) {
+	conn := NewConn(func() (net.Conn, error) {
 		server, client := net.Pipe()
 		servers = append(servers, server)
 		go func() {

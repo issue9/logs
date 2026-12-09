@@ -39,7 +39,7 @@ type journalHandler struct {
 func New() logs.Handler {
 	return &journalHandler{
 		priority: make(map[*logs.Logger]syslog.Severity, 10),
-		conn:     internal.New(dial),
+		conn:     internal.NewConn(dial),
 		attrs:    make(map[*logs.Logger][]logs.Attr, 10),
 	}
 }

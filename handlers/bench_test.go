@@ -67,6 +67,21 @@ func benchmarkLogs_New(b *testing.B, h logs.Handler) {
 	})
 }
 
+func BenchmarkMerge(b *testing.B) {
+	benchHandler(Merge(NewText(new(bytes.Buffer), ""), NewJSON(new(bytes.Buffer))), b)
+}
+
+func BenchmarkDispatch(b *testing.B) {
+	benchHandler(Dispatch(map[logs.Level]logs.Handler{
+		logs.LevelInfo:  NewText(new(bytes.Buffer), ""),
+		logs.LevelDebug: NewJSON(new(bytes.Buffer)),
+		logs.LevelTrace: NewJSON(new(bytes.Buffer)),
+		logs.LevelWarn:  NewJSON(new(bytes.Buffer)),
+		logs.LevelError: NewJSON(new(bytes.Buffer)),
+		logs.LevelFatal: NewJSON(new(bytes.Buffer)),
+	}), b)
+}
+
 func BenchmarkNewText(b *testing.B) { benchHandler(NewText(new(bytes.Buffer), ""), b) }
 
 func BenchmarkNewJSON(b *testing.B) { benchHandler(NewJSON(new(bytes.Buffer)), b) }

@@ -77,7 +77,7 @@ func New(h Handler, o ...Option) *Logs {
 		panic("参数 h 不能为空")
 	}
 
-	oo := buildOptions(o...)
+	oo := buildOptions(h, o...)
 	l := &Logs{
 		loggers:   make([]*Logger, LevelFatal+1),
 		freeState: freeStateRoot,
@@ -90,11 +90,13 @@ func New(h Handler, o ...Option) *Logs {
 
 	// 根对象为所有级别的日志创建实例
 	for lv := range levelStrings {
-		l.loggers[lv] = &Logger{
-			options: oo,
-			level:   lv,
-			handler: h.New(lv, map2Slice(oo.printer, oo.rawAttrs)),
+		ll := &Logger{
+			level: lv,
+			logs:  l,
+			attrs: map2Slice(oo.printer, oo.rawAttrs),
 		}
+		h.Prepare(ll, ll.level, ll.attrs)
+		l.loggers[lv] = ll
 	}
 
 	return l
@@ -173,3 +175,6 @@ func (logs *Logs) Free() {
 		logsPool.Put(logs)
 	}
 }
+
+// Handler 返回关联的 [Handler] 对象
+func (logs *Logs) Handler() Handler { return logs.Options().handler }

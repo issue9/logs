@@ -19,8 +19,8 @@ import (
 	"github.com/issue9/logs/v8/buffer"
 )
 
-func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
-	appendString(buf, "PRIORITY", strconv.Itoa(h.priority))
+func (h *journalHandler) buildMessage(buf *buffer.Buffer, l *logs.Logger, e *logs.Record) {
+	appendString(buf, "PRIORITY", strconv.Itoa(h.priority[l]))
 
 	if e.Options().Location() {
 		appendString(buf, "CODE_FILE", e.Path)
@@ -32,7 +32,7 @@ func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 
 	appendBufferFunc(buf, "MESSAGE", e.AppendMessage)
 
-	for _, attr := range h.attrs {
+	for _, attr := range h.attrs[l] {
 		appendString(buf, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
 	}
 	for _, attr := range e.Attrs {

@@ -130,19 +130,6 @@ func TestHandle_Args(t *testing.T) {
 		True(ok.Bool())
 }
 
-func TestNew_MergeAttrs(t *testing.T) {
-	a := assert.New(t, true)
-
-	h := New().(*jsHandler)
-	h2 := h.New(logs.LevelInfo, []logs.Attr{{K: "a", V: 1}}).(*jsHandler)
-	h3 := h2.New(logs.LevelWarn, []logs.Attr{{K: "b", V: 2}}).(*jsHandler)
-
-	a.Equal(h3.funcName, "warn").
-		Length(h3.attrs, 2).
-		Equal(h3.attrs[0].K, "a").
-		Equal(h3.attrs[1].K, "b")
-}
-
 func TestJSValue(t *testing.T) {
 	now := time.Now()
 

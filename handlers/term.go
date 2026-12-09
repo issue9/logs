@@ -6,7 +6,7 @@ package handlers
 
 import (
 	"io"
-	"sync"
+	"slices"
 
 	"github.com/issue9/term/v3/colors"
 
@@ -18,10 +18,8 @@ import (
 
 type termHandler struct {
 	textHandler
-	levels *[logs.LevelFatal + 1][]byte // 将所有的颜色进行缓存
+	levels [logs.LevelFatal + 1][]byte // 将所有的颜色进行缓存
 }
-
-var termPool = &sync.Pool{New: func() any { return &termHandler{} }}
 
 var defaultTermColors = map[logs.Level]colors.Color{
 	logs.LevelInfo:  colors.Green,
@@ -45,7 +43,7 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout str
 		timeLayout = logs.MilliLayout
 	}
 
-	levels := &[logs.LevelFatal + 1][]byte{}
+	levels := [logs.LevelFatal + 1][]byte{}
 	for l, cc := range defaultTermColors {
 		if c, found := foreColors[l]; found { // 优先使用 forColors
 			cc = c
@@ -53,41 +51,24 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout str
 		levels[l] = []byte("[" + colors.Sprint(colors.Normal, cc, colors.Default, l.String()) + "]")
 	}
 
-	h := termPool.Get().(*termHandler)
-	h.w = writers.Lock(w)
-	h.timeLayout = timeLayout
-	h.levels = levels
-	h.attrs = h.attrs[:0]
-	h.level = nil
-	h.isFree = false
-	return h
-}
-
-func (h *termHandler) Free() {
-	if !h.isFree {
-		h.isFree = true
-		termPool.Put(h)
+	return &termHandler{
+		w:          writers.Lock(w),
+		timeLayout: timeLayout,
+		attrs:      map[*logs.Logger][]byte{},
+		level:      map[*logs.Logger][]byte{},
+		levels:     levels,
 	}
 }
 
-func (h *termHandler) Handle(e *logs.Record) error { return h.handle(e) }
+func (h *termHandler) Handle(e *logs.Record, l *logs.Logger) error { return h.handle(e, l) }
 
-func (h *termHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	if !logs.IsValidLevel(lv) {
-		panic("无效的参数 lv")
-	}
+func (h *termHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	buf := buffer.New(false)
+	defer buf.Free()
 
-	b := buffer.New(false)
-	defer b.Free()
-	internal.AppendAttrsAsText(b, attrs)
+	internal.AppendAttrsAsText(buf, attrs)
+	h.attrs[l] = slices.Clone(buf.Bytes())
 
-	hh := termPool.Get().(*termHandler)
-	hh.w = h.w
-	hh.timeLayout = h.timeLayout
-	hh.attrs = append(hh.attrs[:0], h.attrs...)
-	hh.attrs = append(hh.attrs, b.Bytes()...)
-	hh.level = (*h.levels)[lv]
-	hh.levels = h.levels
-	hh.isFree = false
-	return hh
+	buf.Reset(false)
+	h.level[l] = h.levels[lv]
 }

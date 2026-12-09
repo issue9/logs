@@ -20,40 +20,38 @@ import (
 
 func TestBuildMessage(t *testing.T) {
 	tests := []struct {
-		name    string
-		handler *syslogHandler
-		created time.Time
-		options []logs.Option
-		attrs   []logs.Attr
-		message string
-		want    string
+		name         string
+		handler      *syslogHandler
+		prepareLevel logs.Level
+		prepareAttrs []logs.Attr
+		created      time.Time
+		options      []logs.Option
+		attrs        []logs.Attr
+		message      string
+		want         string
 	}{
 		{
-			name: "默认",
-			handler: &syslogHandler{
-				o:        &options{hostname: "host", appName: "app", sdid: "app@32473", facility: FacilityUser},
-				severity: SeverityInfo,
-			},
-			message: "msg",
-			want:    `<14>1 - host app - - - msg`,
+			name:         "默认",
+			handler:      New(WithAppName("app"), WithHostname("host"), WithSDID("app@32473"), WithFacility(FacilityUser)).(*syslogHandler),
+			prepareLevel: logs.LevelInfo,
+			message:      "msg",
+			want:         `<14>1 - host app - - - msg`,
 		},
 		{
 			name: "所有字段",
-			handler: &syslogHandler{
-				o: &options{
-					hostname:     "host",
-					appName:      "app",
-					sdid:         "app@32473",
-					facility:     FacilityUser,
-					procIDName:   "pid",
-					msgIDName:    "mid",
-					octetCounted: true,
-				},
-				severity: SeverityInfo,
-				attrs:    []logs.Attr{{K: "scope", V: "global"}},
-			},
-			created: time.Date(2024, time.January, 2, 3, 4, 5, 0, time.UTC),
-			options: []logs.Option{logs.WithCreated(true)},
+			handler: New(
+				WithHostname("host"),
+				WithAppName("app"),
+				WithSDID("app@32473"),
+				WithFacility(FacilityUser),
+				WithProcIDName("pid"),
+				WithMsgIDName("mid"),
+				WithOctetCounted(true),
+			).(*syslogHandler),
+			prepareLevel: logs.LevelInfo,
+			prepareAttrs: []logs.Attr{{K: "scope", V: "global"}},
+			created:      time.Date(2024, time.January, 2, 3, 4, 5, 0, time.UTC),
+			options:      []logs.Option{logs.WithCreated(true)},
 			attrs: []logs.Attr{
 				{K: "pid", V: 123},
 				{K: "mid", V: "req"},
@@ -73,6 +71,7 @@ func TestBuildMessage(t *testing.T) {
 			logger := logs.New(capture, tt.options...)
 			defer logger.Free()
 
+			logger.Handler().Prepare(logger.INFO(), tt.prepareLevel, tt.prepareAttrs)
 			record := logger.INFO().NewRecord()
 			for _, attr := range tt.attrs {
 				record.With(attr.K, attr.V)
@@ -90,21 +89,23 @@ type messageBuilderCapture struct {
 	message string
 }
 
-func (h *messageBuilderCapture) Handle(e *logs.Record) error {
+func (h *messageBuilderCapture) Handle(e *logs.Record, l *logs.Logger) error {
 	if !h.created.IsZero() {
 		e.Created = h.created
 	}
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	h.handler.buildMessage(buf, e)
+	h.handler.buildMessage(buf, l, e)
 	h.message = string(buf.Bytes())
 	return nil
 }
 
-func (h *messageBuilderCapture) New(logs.Level, []logs.Attr) logs.Handler { return h }
+func (h *messageBuilderCapture) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	h.handler.Prepare(l, lv, attrs)
+}
 
-func (*messageBuilderCapture) Free() {}
+func (h *messageBuilderCapture) ReleasePrepare(l *logs.Logger) { h.handler.ReleasePrepare(l) }
 
 func TestFindAttr(t *testing.T) {
 	attrs1 := []logs.Attr{

@@ -27,11 +27,11 @@ func Merge(h ...logs.Handler) logs.Handler {
 	return &mergeHandler{handlers: handlers}
 }
 
-func (h *mergeHandler) Handle(e *logs.Record) error {
+func (h *mergeHandler) Handle(e *logs.Record, l *logs.Logger) error {
 	errs := make([]error, 0, len(h.handlers))
 
 	for _, hh := range h.handlers {
-		if err := hh.Handle(e); err != nil {
+		if err := hh.Handle(e, l); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -42,16 +42,14 @@ func (h *mergeHandler) Handle(e *logs.Record) error {
 	return nil
 }
 
-func (h *mergeHandler) Free() {
-	for _, hh := range h.handlers {
-		hh.Free()
+func (h *mergeHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	for _, hand := range h.handlers {
+		hand.Prepare(l, lv, attrs)
 	}
 }
 
-func (h *mergeHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	slices := make([]logs.Handler, 0, len(h.handlers))
-	for _, hh := range h.handlers {
-		slices = append(slices, hh.New(lv, attrs))
+func (h *mergeHandler) ReleasePrepare(l *logs.Logger) {
+	for _, hand := range h.handlers {
+		hand.ReleasePrepare(l)
 	}
-	return Merge(slices...)
 }

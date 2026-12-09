@@ -19,9 +19,9 @@ import (
 	"github.com/issue9/logs/v8/buffer"
 )
 
-func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
+func (h *syslogHandler) buildMessage(buf *buffer.Buffer, l *logs.Logger, e *logs.Record) {
 	// <PRI>VERSION SP TIMESTAMP SP HOSTNAME SP APP-NAME SP PROCID SP MSGID SP STRUCTURED-DATA SP MSG
-	buf.AppendBytes('<').AppendInt(int64(calcPriority(h.severity, h.o.facility)), 10).AppendBytes('>')
+	buf.AppendBytes('<').AppendInt(int64(calcPriority(h.severities[l], h.o.facility)), 10).AppendBytes('>')
 	buf.AppendInt(int64(Version), 10).AppendBytes(' ')
 
 	if e.Options().Created() {
@@ -37,12 +37,12 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record) {
 	buf.AppendBytes(' ')
 
 	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
-	appendField(buf, findAttr(h.attrs, e.Attrs, h.o.procIDName))
+	appendField(buf, findAttr(h.attrs[l], e.Attrs, h.o.procIDName))
 	buf.AppendBytes(' ')
-	appendField(buf, findAttr(h.attrs, e.Attrs, h.o.msgIDName))
+	appendField(buf, findAttr(h.attrs[l], e.Attrs, h.o.msgIDName))
 	buf.AppendBytes(' ')
 
-	appendSD(buf, h.o.sdid, h.attrs, e.Attrs)
+	appendSD(buf, h.o.sdid, h.attrs[l], e.Attrs)
 	buf.AppendBytes(' ')
 
 	e.AppendMessage(buf)

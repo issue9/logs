@@ -39,11 +39,8 @@ func TestHandler(t *testing.T) {
 	l := logs.New(h)
 	e := l.INFO().NewRecord()
 	e.AppendMessage = func(b *buffer.Buffer) { b.AppendString("msg") }
-	a.NotError(h.Handle(e))
+	a.NotError(h.Handle(e, l.INFO()))
 	_ = readPacket(a, pc)
-
-	h.Free()
-	h.Free() // 幂等
 }
 
 func TestHandler_Handle(t *testing.T) {
@@ -58,7 +55,6 @@ func TestHandler_Handle(t *testing.T) {
 		WithAppName("app"),
 	)
 	a.NotNil(h)
-	defer h.Free()
 
 	l := logs.New(h, logs.WithAttrs(map[string]any{"root": "r"}))
 	child := l.New(map[string]any{"child": "c"})
@@ -80,7 +76,6 @@ func TestHeader_Handle_OctetCounted(t *testing.T) {
 		WithOctetCounted(true), // 仅测试，实际上 udp 不是 OctetCounted
 	)
 	a.NotNil(h)
-	defer h.Free()
 
 	// 用派生对象验证 OctetCounted 的配置能够传递给 Handler.New 生成的对象。
 	l := logs.New(h)

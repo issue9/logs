@@ -22,14 +22,29 @@ import (
 )
 
 type jsHandler struct {
-	funcName string
-	attrs    []logs.Attr
+	funcName map[*logs.Logger]string
+	attrs    map[*logs.Logger][]logs.Attr
 }
 
 // New 声明用于浏览器端的 [logs.Handler] 实现
 //
 // 仅是简单地将日志转换到浏览器的 console 实例中。
-func New() logs.Handler { return &jsHandler{} }
+func New() logs.Handler {
+	return &jsHandler{
+		funcName: make(map[*logs.Logger]string, 10),
+		attrs:    make(map[*logs.Logger][]logs.Attr, 10),
+	}
+}
+
+func (h *jsHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	h.funcName[l] = getFuncNameByLevel(lv)
+	h.attrs[l] = attrs
+}
+
+func (h *jsHandler) ReleasePrepare(l *logs.Logger) {
+	delete(h.attrs, l)
+	delete(h.funcName, l)
+}
 
 func getFuncNameByLevel(lv logs.Level) string {
 	switch lv {
@@ -50,10 +65,13 @@ func getFuncNameByLevel(lv logs.Level) string {
 	}
 }
 
-func (h *jsHandler) Handle(e *logs.Record) error { return h.handle(e, h.funcName) }
+func (h *jsHandler) Handle(e *logs.Record, l *logs.Logger) error {
+	println("------------------", h.funcName[l], len(h.funcName))
+	return h.handle(e, l, h.funcName[l])
+}
 
 // call 为 console.info 等方法的名称，比如 info 和 error 等
-func (h *jsHandler) handle(e *logs.Record, call string) error {
+func (h *jsHandler) handle(e *logs.Record, l *logs.Logger, call string) error {
 	var vals = make([]any, 0, 4)
 
 	if e.Options().Created() {
@@ -70,7 +88,7 @@ func (h *jsHandler) handle(e *logs.Record, call string) error {
 	b.Free()
 
 	attrs := js.Global().Get("Map").New()
-	appendAttrs(attrs, h.attrs)
+	appendAttrs(attrs, h.attrs[l])
 	appendAttrs(attrs, e.Attrs)
 	vals = append(vals, attrs)
 
@@ -79,18 +97,6 @@ func (h *jsHandler) handle(e *logs.Record, call string) error {
 
 	return nil
 }
-
-func (h *jsHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	a := make([]logs.Attr, 0, len(h.attrs)+len(attrs))
-	a = append(a, h.attrs...)
-	a = append(a, attrs...)
-	return &jsHandler{
-		funcName: getFuncNameByLevel(lv),
-		attrs:    a,
-	}
-}
-
-func (h *jsHandler) Free() {}
 
 // 将 attrs 追加到 js 的 Map 中
 //

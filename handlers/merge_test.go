@@ -24,28 +24,4 @@ func TestMerge(t *testing.T) {
 
 	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test"}`+"\n").
 		Equal(textBuf.String(), "[WARN] warnf test\n")
-
-	// Handler.New()
-
-	textBuf.Reset()
-	jsonBuf.Reset()
-
-	w = w.New(logs.LevelWarn, []logs.Attr{{K: "a1", V: "v1"}})
-	l = logs.New(w)
-	l.WARN().Printf("warnf test")
-
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"}]}`+"\n").
-		Equal(textBuf.String(), "[WARN] warnf test a1=v1\n")
-
-	// Handler.New().New()
-
-	textBuf.Reset()
-	jsonBuf.Reset()
-
-	w = w.New(logs.LevelWarn, []logs.Attr{{K: "a2", V: uint8(3)}})
-	l = logs.New(w)
-	l.WARN().Printf("warnf test")
-
-	a.Equal(jsonBuf.String(), `{"level":"WARN","message":"warnf test","attrs":[{"a1":"v1"},{"a2":3}]}`+"\n").
-		Equal(textBuf.String(), "[WARN] warnf test a1=v1 a2=3\n")
 }

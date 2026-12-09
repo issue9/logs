@@ -5,7 +5,7 @@
 package handlers
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/issue9/logs/v8"
 )
@@ -27,12 +27,24 @@ func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 	return &dispatchHandler{handlers: d}
 }
 
-func (h *dispatchHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	if hh, found := h.handlers[lv]; found {
-		return hh.New(lv, attrs)
+func (h *dispatchHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	for _, hand := range h.handlers {
+		hand.Prepare(l, lv, attrs)
 	}
-	panic(fmt.Sprintf("无效的 lv 参数：%v", lv)) // 由 [NewDispatchHandler] 确保不会执行到此
 }
 
-func (h *dispatchHandler) Handle(e *logs.Record) error { panic("不支持该功能") }
-func (h *dispatchHandler) Free()                       {}
+func (h *dispatchHandler) ReleasePrepare(l *logs.Logger) {
+	for _, hand := range h.handlers {
+		hand.ReleasePrepare(l)
+	}
+}
+
+func (h *dispatchHandler) Handle(e *logs.Record, l *logs.Logger) error {
+	errs := make([]error, 0, len(h.handlers))
+	for lv, hand := range h.handlers {
+		if lv == l.Level() {
+			errs = append(errs, hand.Handle(e, l))
+		}
+	}
+	return errors.Join(errs...)
+}

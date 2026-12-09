@@ -19,13 +19,13 @@ var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}
 
 // Logger 日志输出对象
 type Logger struct {
-	level   Level
-	options *Options
-	handler Handler
+	level Level
+	attrs []Attr
+	logs  *Logs
 }
 
 // IsEnable 当前日志是否会真实输出内容
-func (l *Logger) IsEnable() bool { return l.options.IsEnable(l.Level()) }
+func (l *Logger) IsEnable() bool { return l.Options().IsEnable(l.Level()) }
 
 // Level 当前日志的类别
 func (l *Logger) Level() Level { return l.level }
@@ -34,13 +34,12 @@ func (l *Logger) Level() Level { return l.level }
 //
 // 不会影响之前调用 [Logger.New] 生成的对象。
 func (l *Logger) AppendAttrs(attrs map[string]any) {
-	l.appendAttrs(map2Slice(l.options.printer, attrs))
+	l.appendAttrs(map2Slice(l.Options().printer, attrs))
 }
 
 func (l *Logger) appendAttrs(attrs []Attr) {
-	old := l.handler
-	l.handler = l.handler.New(l.Level(), attrs)
-	old.Free()
+	l.attrs = append(l.attrs, attrs...)
+	l.logs.Handler().Prepare(l, l.level, l.attrs)
 }
 
 // Error 将一条错误信息作为一条日志输出
@@ -166,14 +165,16 @@ func (l *Logger) DepthBuffer(depth int, f buffer.BufferFunc) {
 //
 // 新对象会继承当前对象原本的所有属性与参数指定的属性 attrs。
 func (l *Logger) New(attrs map[string]any) *Logger {
-	return l.newFromSlice(map2Slice(l.options.printer, attrs))
+	return l.newFromSlice(map2Slice(l.Options().printer, attrs))
 }
 
 func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ll := loggerPool.Get().(*Logger)
 	ll.level = l.level
-	ll.options = l.options
-	ll.handler = l.Handler().New(l.Level(), attrs)
+	ll.attrs = append(ll.attrs, l.attrs...)
+	ll.attrs = append(ll.attrs, attrs...)
+	ll.logs = l.logs
+	ll.logs.Handler().Prepare(ll, ll.level, ll.attrs)
 	return ll
 }
 
@@ -197,12 +198,10 @@ func (l *Logger) asWriter() io.Writer {
 	})
 }
 
-// Handler 返回关联的 [Handler] 对象
-func (l *Logger) Handler() Handler { return l.handler }
-
 // 仅用于 [Logs] 对象中的生成的对象
 func (l *Logger) free() {
-	l.handler.Free()
-	l.handler = nil
+	l.logs.Handler().ReleasePrepare(l)
+	clear(l.attrs) // Attr.V 可以是任意类型，需要释放引用
+	l.attrs = l.attrs[:0]
 	loggerPool.Put(l)
 }

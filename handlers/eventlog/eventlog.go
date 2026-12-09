@@ -8,7 +8,7 @@
 package eventlog
 
 import (
-	"sync"
+	"slices"
 
 	"golang.org/x/sys/windows/svc/eventlog"
 
@@ -21,16 +21,13 @@ type logFunc = func(uint32, string) error
 
 const defaultEventID uint32 = 0x4000_0001
 
-var handlerPool = &sync.Pool{New: func() any { return &eventlogHandler{attrs: []byte{}} }}
-
 type eventlogHandler struct {
 	eid        uint32
 	timeLayout string
-	attrs      []byte // 缓存的属性列表
+	attrs      map[*logs.Logger][]byte // 缓存的属性列表
+	log        map[*logs.Logger]logFunc
 
-	el     *eventlog.Log // 非根元素为 nil
-	log    logFunc
-	isFree bool
+	el *eventlog.Log
 }
 
 // New 创建适配 eventlog 的 [logs.Handler] 实现
@@ -58,16 +55,16 @@ func New(source, host string, eid uint32, timeLayout string) (h logs.Handler, er
 	}
 
 	return &eventlogHandler{
-		timeLayout: timeLayout,
 		eid:        eid,
+		timeLayout: timeLayout,
+		attrs:      make(map[*logs.Logger][]byte, 10),
+		log:        make(map[*logs.Logger]logFunc, 10),
 
 		el: el,
 	}, nil
 }
 
-func (h *eventlogHandler) isRoot() bool { return h.el != nil }
-
-func (h *eventlogHandler) Handle(e *logs.Record) (err error) {
+func (h *eventlogHandler) Handle(e *logs.Record, l *logs.Logger) (err error) {
 	buf := buffer.New(false)
 	defer buf.Free()
 
@@ -81,37 +78,26 @@ func (h *eventlogHandler) Handle(e *logs.Record) (err error) {
 
 	buf.AppendFunc(e.AppendMessage)
 
-	buf.AppendBytes(h.attrs...)
+	buf.AppendBytes(h.attrs[l]...)
 	internal.AppendAttrsAsText(buf, e.Attrs)
 
 	buf.AppendBytes('\n')
 
-	return h.log(h.eid, string(buf.Bytes()))
+	return h.log[l](h.eid, string(buf.Bytes()))
 }
 
-func (h *eventlogHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *eventlogHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
 	buf := buffer.New(false)
 	defer buf.Free()
 	internal.AppendAttrsAsText(buf, attrs)
 
-	hh := handlerPool.Get().(*eventlogHandler)
-	hh.log = h.getLogFunc(lv)
-	hh.eid = h.eid
-	hh.attrs = append(hh.attrs, buf.Bytes()...) // buf 会放回池中，不能直接使用
-	hh.el = nil
-	hh.isFree = false
-	return hh
+	h.log[l] = h.getLogFunc(lv)
+	h.attrs[l] = slices.Clone(buf.Bytes())
 }
 
-func (h *eventlogHandler) Free() {
-	if !h.isFree {
-		h.isFree = true
-		h.attrs = h.attrs[:0]
-		if h.isRoot() {
-			h.el.Close()
-		}
-		handlerPool.Put(h)
-	}
+func (h *eventlogHandler) ReleasePrepare(l *logs.Logger) {
+	delete(h.attrs, l)
+	delete(h.log, l)
 }
 
 func (h *eventlogHandler) getLogFunc(lv logs.Level) logFunc {

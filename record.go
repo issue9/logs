@@ -102,7 +102,7 @@ func (e *Record) initLocationCreated(depth int) {
 func (e *Record) With(name string, val any) *Record {
 	switch v := val.(type) {
 	case localeutil.Stringer:
-		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.logger.options.printer)})
+		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.Options().printer)})
 	case AttrMarshaler:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v.MarshalAttr()})
 	default:
@@ -129,9 +129,9 @@ func (e *Record) DepthError(depth int, err error) {
 
 	switch ee := err.(type) {
 	case xerrors.Formatter:
-		e.AppendMessage = func(b *buffer.Buffer) { AppendError(e.logger.options.printer, b, ee) }
+		e.AppendMessage = func(b *buffer.Buffer) { AppendError(e.Options().printer, b, ee) }
 	case localeutil.Stringer:
-		if pp := e.logger.options.printer; pp != nil {
+		if pp := e.Options().printer; pp != nil {
 			e.AppendMessage = func(b *buffer.Buffer) { b.AppendString(ee.LocaleString(pp)) }
 		} else { // ee 必然是实现了 error 接口的
 			e.AppendMessage = func(b *buffer.Buffer) { b.AppendString(err.Error()) }
@@ -147,7 +147,7 @@ func (e *Record) LocaleString(s localeutil.Stringer) { e.DepthLocaleString(1, s)
 
 func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) {
 	if e.isEnable() && !e.isFree {
-		e.AppendMessage = func(b *buffer.Buffer) { b.AppendString(s.LocaleString(e.logger.options.printer)) }
+		e.AppendMessage = func(b *buffer.Buffer) { b.AppendString(s.LocaleString(e.Options().printer)) }
 		e.initLocationCreated(depth)
 	} else {
 		e.free()
@@ -190,7 +190,7 @@ func (e *Record) Print(v ...any) { e.DepthPrint(1, v...) }
 
 func (e *Record) DepthPrint(depth int, v ...any) {
 	if e.isEnable() && !e.isFree {
-		replaceLocaleString(e.logger.options.printer, v)
+		replaceLocaleString(e.Options().printer, v)
 		e.AppendMessage = func(b *buffer.Buffer) { b.Append(v...) }
 		e.initLocationCreated(depth)
 	} else {
@@ -202,7 +202,7 @@ func (e *Record) Printf(format string, v ...any) { e.DepthPrintf(1, format, v...
 
 func (e *Record) DepthPrintf(depth int, format string, v ...any) {
 	if e.isEnable() && !e.isFree {
-		replaceLocaleString(e.logger.options.printer, v)
+		replaceLocaleString(e.Options().printer, v)
 		e.AppendMessage = func(b *buffer.Buffer) { b.Appendf(format, v...) }
 		e.initLocationCreated(depth)
 	} else {
@@ -222,14 +222,11 @@ func (e *Record) DepthBuffer(depth int, f buffer.BufferFunc) {
 }
 
 func (e *Record) output() {
-	if err := e.logger.Handler().Handle(e); err != nil {
+	if err := e.logger.logs.Handler().Handle(e, e.logger); err != nil {
 		e.logger.Options().errhandler(err)
 	}
 	e.free()
 }
-
-// Options 获取全局的配置项
-func (e *Record) Options() *Options { return e.logger.Options() }
 
 func (e *Record) free() {
 	if !e.isFree && len(e.Attrs) < 32 {

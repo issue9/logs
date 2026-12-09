@@ -31,23 +31,9 @@ func TestConn(t *testing.T) {
 		}
 	}()
 
-	first := conn.New()
-	second := conn.New()
-	a.StrictEqual(first, second)
-
-	a.NotError(first.Write([]byte("first")))
-	a.NotError(second.Write([]byte("second")))
-	a.StrictEqual(conn.refs, 2)
-
-	first.Free()
-	a.NotError(second.Write([]byte("still connected")))
-	a.StrictEqual(conn.refs, 1)
+	a.NotError(conn.Write([]byte("first")))
+	a.NotError(conn.Write([]byte("second")))
 	conn.Close()
-	a.StrictEqual(conn.refs, 1)
 
-	second.Free()
-	a.StrictEqual(conn.refs, 0)
-
-	conn.Close()
-	a.StrictEqual(conn.refs, 0)
+	a.NotError(conn.Write([]byte("still connected")))
 }

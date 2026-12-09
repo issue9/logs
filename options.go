@@ -35,12 +35,14 @@ type Options struct {
 	printer    *localeutil.Printer
 	rawAttrs   map[string]any
 	errhandler ErrorHandler
+	handler    Handler
 }
 
 type Option func(*Options)
 
-func buildOptions(o ...Option) *Options {
-	ret := &Options{}
+func buildOptions(h Handler, o ...Option) *Options {
+	ret := &Options{handler: h}
+
 	for _, opt := range o {
 		opt(ret)
 	}
@@ -140,4 +142,7 @@ func (o *Options) IsEnable(l Level) bool {
 func (logs *Logs) Options() *Options { return logs.options }
 
 // Options 返回全局配置对象
-func (l *Logger) Options() *Options { return l.options }
+func (l *Logger) Options() *Options { return l.logs.options }
+
+// Options 获取全局的配置项
+func (e *Record) Options() *Options { return e.logger.Options() }

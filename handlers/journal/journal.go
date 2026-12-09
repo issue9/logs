@@ -9,7 +9,6 @@ package journal
 
 import (
 	"net"
-	"sync"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -28,13 +27,10 @@ func IsSupported() bool {
 	return false
 }
 
-var handlerPool = &sync.Pool{New: func() any { return &journalHandler{attrs: []logs.Attr{}} }}
-
 type journalHandler struct {
-	priority syslog.Severity // 根 Handler 不参与输出，用 [SeverityUndefined] 作标记，同时用来判断是否为根对象。
-	attrs    []logs.Attr
+	priority map[*logs.Logger]syslog.Severity
+	attrs    map[*logs.Logger][]logs.Attr
 	conn     *internal.Conn
-	isFree   bool
 }
 
 // New 实现了 journal 日志的 [logs.Handler] 接口
@@ -42,42 +38,24 @@ type journalHandler struct {
 // NOTE: 所有字段的名称会被转换为大写。
 func New() logs.Handler {
 	return &journalHandler{
-		priority: syslog.SeverityUndefined,
+		priority: make(map[*logs.Logger]syslog.Severity, 10),
 		conn:     internal.New(dial),
+		attrs:    make(map[*logs.Logger][]logs.Attr, 10),
 	}
 }
 
-func (h *journalHandler) isRoot() bool { return h.priority == syslog.SeverityUndefined }
-
-func (h *journalHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
-	hh := handlerPool.Get().(*journalHandler)
-
-	hh.priority = syslog.GetSeverityByLevel(lv)
-	hh.conn = h.conn.New()
-	hh.isFree = false
-	hh.attrs = hh.attrs[:0]
-	hh.attrs = append(hh.attrs, h.attrs...)
-	hh.attrs = append(hh.attrs, attrs...)
-	return hh
-}
-
-func (h *journalHandler) Handle(e *logs.Record) error {
+func (h *journalHandler) Handle(e *logs.Record, l *logs.Logger) error {
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
-	h.buildMessage(buf, e)
+	h.buildMessage(buf, l, e)
 	return h.conn.Write(buf.Bytes())
 }
 
-func (h *journalHandler) Free() {
-	if !h.isFree {
-		if h.isRoot() {
-			h.conn.Close()
-			return
-		} else {
-			h.conn.Free()
-		}
+func (h *journalHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
+	h.priority[l] = syslog.GetSeverityByLevel(lv)
+	h.attrs[l] = attrs
+}
 
-		h.isFree = true
-		handlerPool.Put(h)
-	}
+func (h *journalHandler) ReleasePrepare(l *logs.Logger) {
+	delete(h.attrs, l)
 }

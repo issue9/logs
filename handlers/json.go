@@ -5,11 +5,10 @@
 package handlers
 
 import (
-	"encoding/json"
 	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"io"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/issue9/logs/v8"
@@ -17,39 +16,28 @@ import (
 	"github.com/issue9/logs/v8/writers"
 )
 
-var jsonPool = &sync.Pool{New: func() any { return &jsonHandler{} }}
-
 type jsonHandler struct {
-	w io.Writer // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
-
-	attrs  []byte // 与 Logger 关联的属性列表是已知的，可以预处理为文本内容。
-	level  []byte // level 也是与 Logger 关联的，也可以预处理。
-	isFree bool
+	w     io.Writer               // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
+	attrs map[*logs.Logger][]byte // 预编译的属性值
+	level map[*logs.Logger][]byte // 预处理的 level 内容
 }
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
 func NewJSON(w io.Writer) logs.Handler {
-	h := jsonPool.Get().(*jsonHandler)
-	h.w = writers.Lock(w)
-	h.attrs = h.attrs[:0]
-	h.isFree = false
-	return h
-}
-
-func (h *jsonHandler) Free() {
-	if !h.isFree {
-		h.isFree = true
-		jsonPool.Put(h)
+	return &jsonHandler{
+		w:     writers.Lock(w),
+		attrs: map[*logs.Logger][]byte{},
+		level: map[*logs.Logger][]byte{},
 	}
 }
 
-func (h *jsonHandler) Handle(e *logs.Record) error {
+func (h *jsonHandler) Handle(e *logs.Record, l *logs.Logger) error {
 	b := buffer.New(e.Options().Detail())
 	defer b.Free()
 
 	b.AppendBytes('{')
 
-	b.AppendBytes(h.level...)
+	b.AppendBytes(h.level[l]...)
 
 	b.AppendString(`"message":`)
 
@@ -77,12 +65,12 @@ func (h *jsonHandler) Handle(e *logs.Record) error {
 
 	tmp.Free()
 
-	if len(e.Attrs) > 0 || len(h.attrs) > 0 {
+	if len(e.Attrs) > 0 || len(h.attrs[l]) > 0 {
 		b.AppendString(`,"attrs":[`)
 
-		b.AppendBytes(h.attrs...)
+		b.AppendBytes(h.attrs[l]...)
 
-		if len(e.Attrs) > 0 && len(h.attrs) > 0 {
+		if len(e.Attrs) > 0 && len(h.attrs[l]) > 0 {
 			b.AppendBytes(',')
 		}
 
@@ -97,27 +85,22 @@ func (h *jsonHandler) Handle(e *logs.Record) error {
 	return err
 }
 
-func (h *jsonHandler) New(lv logs.Level, attrs []logs.Attr) logs.Handler {
+func (h *jsonHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
 	buf := buffer.New(false)
 	defer buf.Free()
 
-	if len(h.attrs) > 0 {
-		buf.AppendBytes(h.attrs...)
-		if len(attrs) > 0 {
-			buf.AppendBytes(',')
-		}
-	}
 	h.buildAttr(buf, attrs)
+	h.attrs[l] = slices.Clone(buf.Bytes())
 
-	hh := jsonPool.Get().(*jsonHandler)
-	hh.w = h.w
-	hh.attrs = slices.Clone(buf.Bytes())
 	buf.Reset(false)
 	buf.AppendString(`"level":"`).AppendString(lv.String()).AppendString(`",`)
-	hh.level = slices.Clone(buf.Bytes())
-	hh.isFree = false
-	return hh
+	h.level[l] = slices.Clone(buf.Bytes())
 
+}
+
+func (h *jsonHandler) ReleasePrepare(l *logs.Logger) {
+	delete(h.attrs, l)
+	delete(h.level, l)
 }
 
 func (h *jsonHandler) buildAttr(b *buffer.Buffer, attrs []logs.Attr) {

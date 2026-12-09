@@ -8,10 +8,10 @@ import "github.com/issue9/logs/v8"
 
 type nopHandler struct{}
 
-var nop = &nopHandler{}
+var nop = nopHandler{}
 
 // NewNop 构建一个不写入任何对象的 [logs.Handler] 实现
-func NewNop() logs.Handler                                     { return nop }
-func (h *nopHandler) Handle(*logs.Record) error                { return nil }
-func (h *nopHandler) Free()                                    {}
-func (h *nopHandler) New(logs.Level, []logs.Attr) logs.Handler { return h }
+func NewNop() logs.Handler                                         { return nop }
+func (h nopHandler) Handle(*logs.Record, *logs.Logger) error       { return nil }
+func (h nopHandler) Prepare(*logs.Logger, logs.Level, []logs.Attr) {}
+func (h nopHandler) ReleasePrepare(*logs.Logger)                   {}

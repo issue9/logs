@@ -131,7 +131,7 @@ func (e *Record) DepthError(depth int, err error) {
 
 	switch ee := err.(type) {
 	case xerrors.Formatter:
-		e.AppendMessage = func(b *buffer.Buffer) { AppendError(e.Options().printer, b, ee) }
+		e.AppendMessage = func(b *buffer.Buffer) { b.AppendError(e.Options().printer, ee) }
 	case localeutil.Stringer:
 		if pp := e.Options().printer; pp != nil {
 			e.AppendMessage = func(b *buffer.Buffer) { b.AppendString(ee.LocaleString(pp)) }
@@ -153,27 +153,6 @@ func (e *Record) DepthLocaleString(depth int, s localeutil.Stringer) {
 		e.initLocationCreated(depth)
 	} else {
 		e.free()
-	}
-}
-
-// AppendError 将 ef 写入 b
-func AppendError(p *localeutil.Printer, b *buffer.Buffer, ef xerrors.Formatter) {
-	err := ef.FormatError(b)
-	for err != nil {
-		switch e2 := err.(type) {
-		case xerrors.Formatter:
-			err = e2.FormatError(b)
-		case localeutil.Stringer:
-			if p != nil {
-				b.AppendString(e2.LocaleString(p))
-			} else { // e2 必然是实现了 error 接口的
-				b.AppendString(e2.(error).Error())
-			}
-			return
-		default:
-			b.AppendString(e2.Error())
-			return
-		}
 	}
 }
 

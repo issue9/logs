@@ -34,11 +34,9 @@ type syslogHandler struct {
 func New(o ...Option) logs.Handler { return buildOptions(o...) }
 
 func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
-	// h.o / h.severity / h.attrs 在构造之后不再修改，可以在锁外构建报文。
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
 	h.buildMessage(buf, e, attrs, rattrs)
-
 	return h.conn.Write(buf.Bytes())
 }
 

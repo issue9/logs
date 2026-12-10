@@ -10,6 +10,9 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/issue9/localeutil"
+	"golang.org/x/xerrors"
 )
 
 var buffersPool = &sync.Pool{New: func() any { return &Buffer{data: make([]byte, 0, 256)} }}
@@ -71,6 +74,29 @@ func (w *Buffer) AppendUint(n uint64, base int) *Buffer {
 
 func (w *Buffer) AppendTime(t time.Time, layout string) *Buffer {
 	w.data = t.AppendFormat(w.data, layout)
+	return w
+}
+
+// AppendError 将错误信息写入到当前实例中
+func (w *Buffer) AppendError(p *localeutil.Printer, ef xerrors.Formatter) *Buffer {
+	err := ef.FormatError(w)
+	for err != nil {
+		switch e2 := err.(type) {
+		case xerrors.Formatter:
+			err = e2.FormatError(w)
+		case localeutil.Stringer:
+			if ap, ok := e2.(localeutil.Appender); ok {
+				w.data = ap.Append(w.data, p)
+			} else {
+				w.AppendString(e2.LocaleString(p))
+			}
+			return w
+		default:
+			w.AppendString(e2.Error())
+			return w
+		}
+	}
+
 	return w
 }
 

@@ -23,10 +23,10 @@ _testmain.go
 *.test
 *.prof
 
-# vim
-*.swp
-
-# osx
+# ide
 .DS_Store
 .vscode/
 .idea/
+*.swp
+
+.workbuddy/

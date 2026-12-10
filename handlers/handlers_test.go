@@ -24,9 +24,7 @@ func (o marshalObject) MarshalAttr() string { return string(o) }
 
 func (o marshalObject) MarshalJSON() ([]byte, error) { return json.Marshal(string(o)) }
 
-func (o marshalErrObject) MarshalJSON() ([]byte, error) {
-	return nil, errors.New("marshal json error")
-}
+func (o marshalErrObject) MarshalJSON() ([]byte, error) { return nil, errors.New("marshal json error") }
 
 func initRecord(e *logs.Record, now time.Time) {
 	e.AppendMessage = func(b *buffer.Buffer) { b.AppendString("msg") }

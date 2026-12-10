@@ -11,7 +11,6 @@ type nopHandler struct{}
 var nop = nopHandler{}
 
 // NewNop 构建一个不写入任何对象的 [logs.Handler] 实现
-func NewNop() logs.Handler                                         { return nop }
-func (h nopHandler) Handle(*logs.Record, *logs.Logger) error       { return nil }
-func (h nopHandler) Prepare(*logs.Logger, logs.Level, []logs.Attr) {}
-func (h nopHandler) ReleasePrepare(*logs.Logger)                   {}
+func NewNop() logs.Handler                                          { return nop }
+func (h nopHandler) Handle(*logs.Record, []byte, []logs.Attr) error { return nil }
+func (h nopHandler) Prepare([]byte, []logs.Attr) []byte             { return nil }

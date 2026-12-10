@@ -39,7 +39,7 @@ func TestHandler(t *testing.T) {
 	l := logs.New(h)
 	e := l.INFO().NewRecord()
 	e.AppendMessage = func(b *buffer.Buffer) { b.AppendString("msg") }
-	a.NotError(h.Handle(e, l.INFO()))
+	a.NotError(h.Handle(e, nil, nil))
 	_ = readPacket(a, pc)
 }
 

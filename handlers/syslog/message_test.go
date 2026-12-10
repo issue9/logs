@@ -22,8 +22,7 @@ func TestBuildMessage(t *testing.T) {
 	tests := []struct {
 		name         string
 		handler      *syslogHandler
-		prepareLevel logs.Level
-		prepareAttrs []logs.Attr
+		prepareAttrs map[string]any
 		created      time.Time
 		options      []logs.Option
 		attrs        []logs.Attr
@@ -31,11 +30,10 @@ func TestBuildMessage(t *testing.T) {
 		want         string
 	}{
 		{
-			name:         "默认",
-			handler:      New(WithAppName("app"), WithHostname("host"), WithSDID("app@32473"), WithFacility(FacilityUser)).(*syslogHandler),
-			prepareLevel: logs.LevelInfo,
-			message:      "msg",
-			want:         `<14>1 - host app - - - msg`,
+			name:    "默认",
+			handler: New(WithAppName("app"), WithHostname("host"), WithSDID("app@32473"), WithFacility(FacilityUser)).(*syslogHandler),
+			message: "msg",
+			want:    `<12>1 - host app - - - msg`,
 		},
 		{
 			name: "所有字段",
@@ -48,8 +46,7 @@ func TestBuildMessage(t *testing.T) {
 				WithMsgIDName("mid"),
 				WithOctetCounted(true),
 			).(*syslogHandler),
-			prepareLevel: logs.LevelInfo,
-			prepareAttrs: []logs.Attr{{K: "scope", V: "global"}},
+			prepareAttrs: map[string]any{"scope": "global"},
 			created:      time.Date(2024, time.January, 2, 3, 4, 5, 0, time.UTC),
 			options:      []logs.Option{logs.WithCreated(true)},
 			attrs: []logs.Attr{
@@ -59,7 +56,7 @@ func TestBuildMessage(t *testing.T) {
 			},
 			message: "你好",
 			want: func() string {
-				msg := `<14>1 2024-01-02T03:04:05Z host app 123 req [app@32473 scope="global" pid="123" mid="req" note="a\"b\]c\\d"] 你好`
+				msg := `<12>1 2024-01-02T03:04:05Z host app 123 req [app@32473 scope="global" pid="123" mid="req" note="a\"b\]c\\d"] 你好`
 				return fmt.Sprintf("%d %s", len(msg), msg)
 			}(),
 		},
@@ -71,8 +68,9 @@ func TestBuildMessage(t *testing.T) {
 			logger := logs.New(capture, tt.options...)
 			defer logger.Free()
 
-			logger.Handler().Prepare(logger.INFO(), tt.prepareLevel, tt.prepareAttrs)
-			record := logger.INFO().NewRecord()
+			warn := logger.WARN()
+			warn.AppendAttrs(tt.prepareAttrs)
+			record := warn.NewRecord()
 			for _, attr := range tt.attrs {
 				record.With(attr.K, attr.V)
 			}
@@ -89,23 +87,21 @@ type messageBuilderCapture struct {
 	message string
 }
 
-func (h *messageBuilderCapture) Handle(e *logs.Record, l *logs.Logger) error {
+func (h *messageBuilderCapture) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
 	if !h.created.IsZero() {
 		e.Created = h.created
 	}
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	h.handler.buildMessage(buf, l, e)
+	h.handler.buildMessage(buf, e, attrs, rattrs)
 	h.message = string(buf.Bytes())
 	return nil
 }
 
-func (h *messageBuilderCapture) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	h.handler.Prepare(l, lv, attrs)
+func (h *messageBuilderCapture) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return h.handler.Prepare(dest, attrs)
 }
-
-func (h *messageBuilderCapture) ReleasePrepare(l *logs.Logger) { h.handler.ReleasePrepare(l) }
 
 func TestFindAttr(t *testing.T) {
 	attrs1 := []logs.Attr{
@@ -140,18 +136,15 @@ func TestAppendSD(t *testing.T) {
 	tests := []struct {
 		name   string
 		sdid   string
-		attrs1 []logs.Attr
+		attrs1 []byte
 		attrs2 []logs.Attr
 		want   string
 	}{
 		{name: "nil value", sdid: "test@32473", want: "-"},
 		{
-			name: "attributes",
-			sdid: "test@32473",
-			attrs1: []logs.Attr{
-				{K: "key", V: "value"},
-				{K: "count", V: 2},
-			},
+			name:   "attributes",
+			sdid:   "test@32473",
+			attrs1: []byte(` key="value" count="2"`),
 			attrs2: []logs.Attr{{K: "k1", V: "v2"}},
 			want:   `[test@32473 key="value" count="2" k1="v2"]`,
 		},
@@ -169,12 +162,8 @@ func TestAppendSD(t *testing.T) {
 }
 
 func TestAppendSDKV(t *testing.T) {
-	buf := buffer.New(false)
-	defer buf.Free()
-
-	appendSDKV(buf, logs.Attr{K: "key", V: `a"b]c\d`})
-
-	assert.New(t, true).Equal(string(buf.Bytes()), ` key="a\"b\]c\\d"`)
+	dest := appendSDKV(nil, logs.Attr{K: "key", V: `a"b]c\d`})
+	assert.New(t, true).Equal(string(dest), ` key="a\"b\]c\\d"`)
 }
 
 func TestAppendField(t *testing.T) {

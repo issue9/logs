@@ -81,6 +81,8 @@ func (l *Logger) NewRecord() *Record {
 
 func (l *Logger) With(k string, v any) *Record { return l.NewRecord().With(k, v) }
 
+func (e *Record) Level() Level { return e.logger.level }
+
 // depth 表示调用此方法的位置；
 func (e *Record) initLocationCreated(depth int) {
 	if e.Options().Location() {
@@ -222,7 +224,7 @@ func (e *Record) DepthBuffer(depth int, f buffer.BufferFunc) {
 }
 
 func (e *Record) output() {
-	if err := e.logger.logs.Handler().Handle(e, e.logger); err != nil {
+	if err := e.logger.logs.Handler().Handle(e, e.logger.prepareAttrs, e.logger.attrs); err != nil {
 		e.logger.Options().errhandler(err)
 	}
 	e.free()

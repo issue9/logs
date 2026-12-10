@@ -9,6 +9,7 @@ package journal
 
 import (
 	"net"
+	"strconv"
 
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
@@ -28,34 +29,33 @@ func IsSupported() bool {
 }
 
 type journalHandler struct {
-	priority map[*logs.Logger]syslog.Severity
-	attrs    map[*logs.Logger][]logs.Attr
-	conn     *internal.Conn
+	priorities [logs.LevelFatal + 1][]byte
+	conn       *internal.Conn
 }
 
 // New 实现了 journal 日志的 [logs.Handler] 接口
 //
 // NOTE: 所有字段的名称会被转换为大写。
 func New() logs.Handler {
+	ps := [logs.LevelFatal + 1][]byte{}
+	for lv := range logs.LevelFatal + 1 {
+		ps[lv] = appendString(make([]byte, 0, 10), "PRIORITY", strconv.Itoa(syslog.GetSeverityByLevel(lv)))
+	}
+
 	return &journalHandler{
-		priority: make(map[*logs.Logger]syslog.Severity, 10),
-		conn:     internal.NewConn(dial),
-		attrs:    make(map[*logs.Logger][]logs.Attr, 10),
+		priorities: ps,
+		conn:       internal.NewConn(dial),
 	}
 }
 
-func (h *journalHandler) Handle(e *logs.Record, l *logs.Logger) error {
+func (h *journalHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
-	h.buildMessage(buf, l, e)
+
+	h.buildMessage(buf, e, attrs)
 	return h.conn.Write(buf.Bytes())
 }
 
-func (h *journalHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	h.priority[l] = syslog.GetSeverityByLevel(lv)
-	h.attrs[l] = attrs
-}
-
-func (h *journalHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
+func (h *journalHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return h.buildAttrs(dest, attrs)
 }

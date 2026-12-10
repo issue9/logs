@@ -10,16 +10,13 @@ import (
 	"github.com/issue9/assert/v6"
 
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/buffer"
 )
 
 func TestAppendAttrsAsText(t *testing.T) {
 	a := assert.New(t, false)
-	b := buffer.New(false)
-	defer b.Free()
+	b := []byte("prefix")
 
-	b.AppendString("prefix")
-	AppendAttrsAsText(b, []logs.Attr{
+	b = AppendAttrsAsText(b, []logs.Attr{
 		{K: "string", V: "value"},
 		{K: "int", V: int(-1)},
 		{K: "int64", V: int64(-2)},
@@ -37,8 +34,8 @@ func TestAppendAttrsAsText(t *testing.T) {
 	})
 
 	const want = "prefix string=value int=-1 int64=-2 int32=-3 int16=-4 int8=-5 uint=1 uint64=2 uint32=3 uint16=4 uint8=5 float32=1.25 float64=-2.5 other=[1 2]"
-	a.Equal(string(b.Bytes()), want)
+	a.Equal(string(b), want)
 
 	AppendAttrsAsText(b, nil)
-	a.Equal(string(b.Bytes()), want)
+	a.Equal(string(b), want)
 }

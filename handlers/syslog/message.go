@@ -19,9 +19,9 @@ import (
 	"github.com/issue9/logs/v8/buffer"
 )
 
-func (h *syslogHandler) buildMessage(buf *buffer.Buffer, l *logs.Logger, e *logs.Record) {
+func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record, attrs []byte, rattrs []logs.Attr) {
 	// <PRI>VERSION SP TIMESTAMP SP HOSTNAME SP APP-NAME SP PROCID SP MSGID SP STRUCTURED-DATA SP MSG
-	buf.AppendBytes('<').AppendInt(int64(calcPriority(h.severities[l], h.o.facility)), 10).AppendBytes('>')
+	buf.AppendBytes('<').AppendInt(int64(calcPriority(GetSeverityByLevel(e.Level()), h.o.facility)), 10).AppendBytes('>')
 	buf.AppendInt(int64(Version), 10).AppendBytes(' ')
 
 	if e.Options().Created() {
@@ -37,12 +37,12 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, l *logs.Logger, e *logs
 	buf.AppendBytes(' ')
 
 	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
-	appendField(buf, findAttr(h.attrs[l], e.Attrs, h.o.procIDName))
+	appendField(buf, findAttr(rattrs, e.Attrs, h.o.procIDName))
 	buf.AppendBytes(' ')
-	appendField(buf, findAttr(h.attrs[l], e.Attrs, h.o.msgIDName))
+	appendField(buf, findAttr(rattrs, e.Attrs, h.o.msgIDName))
 	buf.AppendBytes(' ')
 
-	appendSD(buf, h.o.sdid, h.attrs[l], e.Attrs)
+	appendSD(buf, h.o.sdid, attrs, e.Attrs)
 	buf.AppendBytes(' ')
 
 	e.AppendMessage(buf)
@@ -81,29 +81,34 @@ func findAttr(attrs1, attrs2 []logs.Attr, name string) string {
 }
 
 // appendSD 将 attrs 作为 STRUCTURED-DATA 中的 attrs 元素输出
-func appendSD(buf *buffer.Buffer, sdid string, attrs1, attrs2 []logs.Attr) {
-	if len(attrs1) == 0 && len(attrs2) == 0 {
+func appendSD(buf *buffer.Buffer, sdid string, attrs []byte, attrs2 []logs.Attr) {
+	if len(attrs) == 0 && len(attrs2) == 0 {
 		buf.AppendBytes('-')
 		return
 	}
 
-	buf.AppendString("[" + sdid)
+	buf.AppendBytes('[').AppendString(sdid)
 
-	for _, attr := range attrs1 {
-		appendSDKV(buf, attr)
+	if len(attrs) > 0 {
+		buf.AppendBytes(attrs...)
 	}
 
 	for _, attr := range attrs2 {
-		appendSDKV(buf, attr)
+		buf.Modify(func(b []byte) []byte {
+			return appendSDKV(b, attr)
+		})
 	}
 
 	buf.AppendBytes(']')
 }
 
-func appendSDKV(buf *buffer.Buffer, attr logs.Attr) {
-	buf.AppendBytes(' ').AppendString(attr.K).AppendString(`="`)
-	buf.AppendString(escapeSDReplacer.Replace(conv.MustString(attr.V, "")))
-	buf.AppendBytes('"')
+// 插入的属性带前置空格，没有后置空格
+func appendSDKV(dest []byte, attr logs.Attr) []byte {
+	dest = append(dest, ' ')
+	dest = append(dest, attr.K...)
+	dest = append(dest, '=', '"')
+	dest = append(dest, escapeSDReplacer.Replace(conv.MustString(attr.V, ""))...)
+	return append(dest, '"')
 }
 
 // 转义 SD-PARAM 值中的特殊字符：'\'、'"' 和 ']'。

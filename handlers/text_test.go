@@ -25,7 +25,7 @@ func TestTextHandler(t *testing.T) {
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
-	l.Handler().Handle(e, l.WARN())
+	l.Handler().Handle(e, nil, nil)
 	a.Equal(buf.String(), "[WARN] "+now.Format(layout)+" path.go:20\tmsg k1=v1 k2=v2 m1=m1\n")
 
 	b1 := new(bytes.Buffer)
@@ -35,7 +35,7 @@ func TestTextHandler(t *testing.T) {
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
-	l.Handler().Handle(e, l.WARN())
+	l.Handler().Handle(e, nil, nil)
 	a.Equal(b1.String(), "[WARN] "+now.Format(layout)+" path.go:20\tmsg k1=v1 k2=v2 m1=m1\n")
 	a.Equal(b2.String(), "[WARN] "+now.Format(layout)+" path.go:20\tmsg k1=v1 k2=v2 m1=m1\n")
 	a.Equal(b3.String(), "[WARN] "+now.Format(layout)+" path.go:20\tmsg k1=v1 k2=v2 m1=m1\n")

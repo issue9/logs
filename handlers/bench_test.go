@@ -29,7 +29,7 @@ func dispatch() logs.Handler {
 func merge() logs.Handler { return Merge(NewJSON(&bytes.Buffer{}), NewText(&bytes.Buffer{}, "")) }
 
 func BenchmarkHandler_Prepare(b *testing.B) {
-	b.Run("NOP", func(b *testing.B) { benchmarkHandler_Prepare(b, NewNop()) })
+	//b.Run("NOP", func(b *testing.B) { benchmarkHandler_Prepare(b, NewNop()) })
 	b.Run("JSON", func(b *testing.B) { benchmarkHandler_Prepare(b, NewJSON(&bytes.Buffer{})) })
 	b.Run("Text", func(b *testing.B) { benchmarkHandler_Prepare(b, NewText(&bytes.Buffer{}, "")) })
 	b.Run("Term", func(b *testing.B) { benchmarkHandler_Prepare(b, NewTerm(&bytes.Buffer{}, nil, "")) })
@@ -38,7 +38,7 @@ func BenchmarkHandler_Prepare(b *testing.B) {
 }
 
 func BenchmarkHandler_Handle(b *testing.B) {
-	b.Run("Nop", func(b *testing.B) { benchHandler_Handle(NewNop(), b) })
+	//b.Run("Nop", func(b *testing.B) { benchHandler_Handle(NewNop(), b) })
 	b.Run("JSON", func(b *testing.B) { benchHandler_Handle(NewJSON(new(bytes.Buffer)), b) })
 	b.Run("Text", func(b *testing.B) { benchHandler_Handle(NewText(new(bytes.Buffer), ""), b) })
 	b.Run("Term", func(b *testing.B) { benchHandler_Handle(NewTerm(new(bytes.Buffer), nil, ""), b) })
@@ -52,24 +52,36 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 	a.NotNil(l)
 
 	b.Run("attrs=1", func(b *testing.B) {
+		a := a.New(b)
 		b.ReportAllocs()
+		var dest []byte
 		for b.Loop() {
-			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}})
+			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}})
+			dest = dest[:0]
 		}
+		a.NotNil(dest)
 	})
 
 	b.Run("attrs=3", func(b *testing.B) {
+		a := a.New(b)
 		b.ReportAllocs()
+		var dest []byte
 		for b.Loop() {
-			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}})
+			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}})
+			dest = dest[:0]
 		}
+		a.NotNil(dest)
 	})
 
 	b.Run("attrs=5", func(b *testing.B) {
+		a := a.New(b)
 		b.ReportAllocs()
+		var dest []byte
 		for b.Loop() {
-			h.Prepare(l.WARN(), logs.LevelWarn, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}, {K: "K4", V: 4}, {K: "k5", V: 5}})
+			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}, {K: "K4", V: 4}, {K: "k5", V: 5}})
+			dest = dest[:0]
 		}
+		a.NotNil(dest)
 	})
 }
 

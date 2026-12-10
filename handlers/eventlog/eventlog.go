@@ -8,8 +8,6 @@
 package eventlog
 
 import (
-	"slices"
-
 	"golang.org/x/sys/windows/svc/eventlog"
 
 	"github.com/issue9/logs/v8"
@@ -24,10 +22,7 @@ const defaultEventID uint32 = 0x4000_0001
 type eventlogHandler struct {
 	eid        uint32
 	timeLayout string
-	attrs      map[*logs.Logger][]byte // 缓存的属性列表
-	log        map[*logs.Logger]logFunc
-
-	el *eventlog.Log
+	el         *eventlog.Log
 }
 
 // New 创建适配 eventlog 的 [logs.Handler] 实现
@@ -57,14 +52,12 @@ func New(source, host string, eid uint32, timeLayout string) (h logs.Handler, er
 	return &eventlogHandler{
 		eid:        eid,
 		timeLayout: timeLayout,
-		attrs:      make(map[*logs.Logger][]byte, 10),
-		log:        make(map[*logs.Logger]logFunc, 10),
 
 		el: el,
 	}, nil
 }
 
-func (h *eventlogHandler) Handle(e *logs.Record, l *logs.Logger) (err error) {
+func (h *eventlogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) (err error) {
 	buf := buffer.New(false)
 	defer buf.Free()
 
@@ -78,26 +71,16 @@ func (h *eventlogHandler) Handle(e *logs.Record, l *logs.Logger) (err error) {
 
 	buf.AppendFunc(e.AppendMessage)
 
-	buf.AppendBytes(h.attrs[l]...)
+	buf.AppendBytes(attrs...)
 	internal.AppendAttrsAsText(buf, e.Attrs)
 
 	buf.AppendBytes('\n')
 
-	return h.log[l](h.eid, string(buf.Bytes()))
+	return h.getLogFunc(e.Level())(h.eid, string(buf.Bytes()))
 }
 
-func (h *eventlogHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	buf := buffer.New(false)
-	defer buf.Free()
-	internal.AppendAttrsAsText(buf, attrs)
-
-	h.log[l] = h.getLogFunc(lv)
-	h.attrs[l] = slices.Clone(buf.Bytes())
-}
-
-func (h *eventlogHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
-	delete(h.log, l)
+func (h *eventlogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return internal.AppendAttrs(dest, attrs)
 }
 
 func (h *eventlogHandler) getLogFunc(lv logs.Level) logFunc {

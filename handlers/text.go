@@ -16,10 +16,9 @@ import (
 )
 
 type textHandler struct {
-	w          io.Writer               // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
-	timeLayout string                  // 时间显示格式
-	attrs      map[*logs.Logger][]byte // 预编译的属性值
-	level      map[*logs.Logger][]byte // 预处理的 level 内容
+	w          io.Writer                   // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
+	timeLayout string                      // 时间显示格式
+	levels     [logs.LevelFatal + 1][]byte // 预处理的 level 内容
 }
 
 // NewText 构建将日志以文本格式写入 w 的 [logs.Handler] 实现
@@ -28,22 +27,31 @@ func NewText(w io.Writer, timeLayout string) logs.Handler {
 		timeLayout = time.RFC3339
 	}
 
+	buf := buffer.New(false)
+	defer buf.Free()
+	levels := [logs.LevelFatal + 1][]byte{}
+	for i := range logs.LevelFatal + 1 {
+		levels[i] = slices.Clone(buf.AppendBytes('[').AppendString(i.String()).AppendBytes(']').Bytes())
+		buf.Reset(false)
+	}
+
 	return &textHandler{
 		w:          writers.Lock(w),
 		timeLayout: timeLayout,
-		attrs:      map[*logs.Logger][]byte{},
-		level:      map[*logs.Logger][]byte{},
+		levels:     levels,
 	}
 }
 
-func (h *textHandler) Handle(e *logs.Record, l *logs.Logger) error { return h.handle(e, l) }
+func (h *textHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {
+	return h.handle(e, attrs)
+}
 
 // 同时用于 textHandler 和 termHandler，两种显示的时间格式可能不同。
-func (h *textHandler) handle(e *logs.Record, l *logs.Logger) error {
+func (h *textHandler) handle(e *logs.Record, attrs []byte) error {
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
 
-	buf.AppendBytes(h.level[l]...)
+	buf.AppendBytes(h.levels[e.Level()]...)
 
 	var indent byte = ' '
 	if e.Options().Created() {
@@ -58,9 +66,9 @@ func (h *textHandler) handle(e *logs.Record, l *logs.Logger) error {
 
 	buf.AppendBytes(indent).AppendFunc(e.AppendMessage)
 
-	buf.AppendBytes(h.attrs[l]...)
+	buf.AppendBytes(attrs...)
 
-	internal.AppendAttrsAsText(buf, e.Attrs)
+	buf.Modify(func(b []byte) []byte { return internal.AppendAttrsAsText(b, e.Attrs) })
 
 	buf.AppendBytes('\n')
 
@@ -69,18 +77,6 @@ func (h *textHandler) handle(e *logs.Record, l *logs.Logger) error {
 	return err
 }
 
-func (h *textHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	buf := buffer.New(false)
-	defer buf.Free()
-
-	internal.AppendAttrsAsText(buf, attrs)
-	h.attrs[l] = slices.Clone(buf.Bytes())
-
-	buf.Reset(false)
-	h.level[l] = slices.Clone(buf.AppendBytes('[').AppendString(lv.String()).AppendBytes(']').Bytes())
-}
-
-func (h *textHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
-	delete(h.level, l)
+func (h *textHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return internal.AppendAttrsAsText(dest, attrs)
 }

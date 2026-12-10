@@ -19,9 +19,10 @@ var loggerPool = &sync.Pool{New: func() any { return &Logger{} }}
 
 // Logger 日志输出对象
 type Logger struct {
-	level Level
-	attrs []Attr
-	logs  *Logs
+	logs         *Logs
+	level        Level
+	attrs        []Attr
+	prepareAttrs []byte
 }
 
 // IsEnable 当前日志是否会真实输出内容
@@ -39,7 +40,8 @@ func (l *Logger) AppendAttrs(attrs map[string]any) {
 
 func (l *Logger) appendAttrs(attrs []Attr) {
 	l.attrs = append(l.attrs, attrs...)
-	l.logs.Handler().Prepare(l, l.level, l.attrs)
+	l.prepareAttrs = l.prepareAttrs[:0]
+	l.prepareAttrs = l.logs.Handler().Prepare(l.prepareAttrs, l.attrs)
 }
 
 // Error 将一条错误信息作为一条日志输出
@@ -170,11 +172,11 @@ func (l *Logger) New(attrs map[string]any) *Logger {
 
 func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ret := loggerPool.Get().(*Logger)
+	ret.logs = l.logs
 	ret.level = l.level
 	ret.attrs = append(ret.attrs, l.attrs...)
 	ret.attrs = append(ret.attrs, attrs...)
-	ret.logs = l.logs
-	ret.logs.Handler().Prepare(ret, ret.level, ret.attrs)
+	ret.prepareAttrs = ret.logs.Handler().Prepare(ret.prepareAttrs, ret.attrs)
 	return ret
 }
 
@@ -200,8 +202,8 @@ func (l *Logger) asWriter() io.Writer {
 
 // 仅用于 [Logs] 对象中的生成的对象
 func (l *Logger) free() {
-	l.logs.Handler().ReleasePrepare(l)
 	clear(l.attrs) // Attr.V 可以是任意类型，需要释放引用
 	l.attrs = l.attrs[:0]
+	l.prepareAttrs = l.prepareAttrs[:0]
 	loggerPool.Put(l)
 }

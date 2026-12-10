@@ -26,6 +26,6 @@ func TestTermHandler(t *testing.T) {
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
-	l.Handler().Handle(e, l.WARN())
+	l.Handler().Handle(e, nil, nil)
 	a.Equal(buf.String(), "[\033[33;49mWARN\033[0m] "+now.Format(layout)+" path.go:20\tmsg k1=v1 k2=v2 m1=m1\n")
 }

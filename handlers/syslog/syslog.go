@@ -16,9 +16,7 @@ import (
 const Version = 1
 
 type syslogHandler struct {
-	o          *options
-	severities map[*logs.Logger]Severity
-	attrs      map[*logs.Logger][]logs.Attr
+	o *options
 }
 
 // New 提供支持 [RFC5424] 的 [logs.Handler]
@@ -26,26 +24,22 @@ type syslogHandler struct {
 // [RFC5424]: https://www.rfc-editor.org/rfc/rfc5424
 func New(o ...Option) logs.Handler {
 	return &syslogHandler{
-		o:          buildOptions(o...),
-		severities: make(map[*logs.Logger]Severity, 5),
-		attrs:      make(map[*logs.Logger][]logs.Attr, 5),
+		o: buildOptions(o...),
 	}
 }
 
-func (h *syslogHandler) Handle(e *logs.Record, l *logs.Logger) error {
+func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
 	// h.o / h.severity / h.attrs 在构造之后不再修改，可以在锁外构建报文。
 	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
-	h.buildMessage(buf, l, e)
+	h.buildMessage(buf, e, attrs, rattrs)
 
 	return h.o.conn.Write(buf.Bytes())
 }
 
-func (h *syslogHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	h.severities[l] = GetSeverityByLevel(lv)
-	h.attrs[l] = attrs
-}
-
-func (h *syslogHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
+func (h *syslogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	for _, attr := range attrs {
+		dest = appendSDKV(dest, attr)
+	}
+	return dest
 }

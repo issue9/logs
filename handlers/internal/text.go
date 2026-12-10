@@ -5,43 +5,48 @@
 package internal
 
 import (
+	"fmt"
+	"strconv"
+
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/buffer"
 )
 
 // AppendAttrsAsText 以 key=value 的形式将 attrs 追加到 b 中
-func AppendAttrsAsText(b *buffer.Buffer, attrs []logs.Attr) {
+func AppendAttrsAsText(bs []byte, attrs []logs.Attr) []byte {
 	for _, p := range attrs {
-		b.AppendBytes(' ').AppendString(p.K).AppendBytes('=')
+		bs = append(bs, ' ')
+		bs = append(bs, p.K...)
+		bs = append(bs, '=')
 		switch v := p.V.(type) {
 		case string:
-			b.AppendString(v)
+			bs = append(bs, v...)
 		case int:
-			b.AppendInt(int64(v), 10)
+			bs = strconv.AppendInt(bs, int64(v), 10)
 		case int64:
-			b.AppendInt(v, 10)
+			bs = strconv.AppendInt(bs, v, 10)
 		case int32:
-			b.AppendInt(int64(v), 10)
+			bs = strconv.AppendInt(bs, int64(v), 10)
 		case int16:
-			b.AppendInt(int64(v), 10)
+			bs = strconv.AppendInt(bs, int64(v), 10)
 		case int8:
-			b.AppendInt(int64(v), 10)
+			bs = strconv.AppendInt(bs, int64(v), 10)
 		case uint:
-			b.AppendUint(uint64(v), 10)
+			bs = strconv.AppendUint(bs, uint64(v), 10)
 		case uint64:
-			b.AppendUint(v, 10)
+			bs = strconv.AppendUint(bs, v, 10)
 		case uint32:
-			b.AppendUint(uint64(v), 10)
+			bs = strconv.AppendUint(bs, uint64(v), 10)
 		case uint16:
-			b.AppendUint(uint64(v), 10)
+			bs = strconv.AppendUint(bs, uint64(v), 10)
 		case uint8:
-			b.AppendUint(uint64(v), 10)
+			bs = strconv.AppendUint(bs, uint64(v), 10)
 		case float32:
-			b.AppendFloat(float64(v), 'f', -1, 32)
+			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 32)
 		case float64:
-			b.AppendFloat(v, 'f', -1, 64)
+			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 64)
 		default:
-			b.Append(p.V)
+			bs = fmt.Append(bs, p.V)
 		}
 	}
+	return bs
 }

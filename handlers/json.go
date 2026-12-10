@@ -9,6 +9,7 @@ import (
 	"encoding/json/v2"
 	"io"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/issue9/logs/v8"
@@ -17,27 +18,33 @@ import (
 )
 
 type jsonHandler struct {
-	w     io.Writer               // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
-	attrs map[*logs.Logger][]byte // 预编译的属性值
-	level map[*logs.Logger][]byte // 预处理的 level 内容
+	w      io.Writer                   // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
+	levels [logs.LevelFatal + 1][]byte // 预处理的 level 内容
 }
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
 func NewJSON(w io.Writer) logs.Handler {
+	buf := buffer.New(false)
+	defer buf.Free()
+	levels := [logs.LevelFatal + 1][]byte{}
+	for i := range logs.LevelFatal + 1 {
+		levels[i] = slices.Clone(buf.AppendString(`"level":"`).AppendString(i.String()).AppendString(`",`).Bytes())
+		buf.Reset(false)
+	}
+
 	return &jsonHandler{
-		w:     writers.Lock(w),
-		attrs: map[*logs.Logger][]byte{},
-		level: map[*logs.Logger][]byte{},
+		w:      writers.Lock(w),
+		levels: levels,
 	}
 }
 
-func (h *jsonHandler) Handle(e *logs.Record, l *logs.Logger) error {
+func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
 	b := buffer.New(e.Options().Detail())
 	defer b.Free()
 
 	b.AppendBytes('{')
 
-	b.AppendBytes(h.level[l]...)
+	b.AppendBytes(h.levels[e.Level()]...)
 
 	b.AppendString(`"message":`)
 
@@ -65,16 +72,16 @@ func (h *jsonHandler) Handle(e *logs.Record, l *logs.Logger) error {
 
 	tmp.Free()
 
-	if len(e.Attrs) > 0 || len(h.attrs[l]) > 0 {
+	if len(e.Attrs) > 0 || len(attrs) > 0 {
 		b.AppendString(`,"attrs":[`)
 
-		b.AppendBytes(h.attrs[l]...)
+		b.AppendBytes(attrs...)
 
-		if len(e.Attrs) > 0 && len(h.attrs[l]) > 0 {
+		if len(e.Attrs) > 0 && len(attrs) > 0 {
 			b.AppendBytes(',')
 		}
 
-		h.buildAttr(b, e.Attrs)
+		b.Modify(func(b []byte) []byte { return h.buildAttrs(b, e.Attrs) })
 
 		b.AppendBytes(']')
 	}
@@ -85,79 +92,58 @@ func (h *jsonHandler) Handle(e *logs.Record, l *logs.Logger) error {
 	return err
 }
 
-func (h *jsonHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	buf := buffer.New(false)
-	defer buf.Free()
-
-	h.buildAttr(buf, attrs)
-	h.attrs[l] = slices.Clone(buf.Bytes())
-
-	buf.Reset(false)
-	buf.AppendString(`"level":"`).AppendString(lv.String()).AppendString(`",`)
-	h.level[l] = slices.Clone(buf.Bytes())
-
+func (h *jsonHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return h.buildAttrs(dest, attrs)
 }
 
-func (h *jsonHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
-	delete(h.level, l)
-}
-
-func (h *jsonHandler) buildAttr(b *buffer.Buffer, attrs []logs.Attr) {
+func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
 	for i, p := range attrs {
 		if i > 0 {
-			b.AppendBytes(',')
+			dest = append(dest, ',')
 		}
-		b.AppendString(`{`)
-		b.Modify(func(data []byte) []byte {
-			data, _ = jsontext.AppendQuote(data, p.K)
-			return data
-		})
-		b.AppendString(`:`)
+		dest = append(dest, '{')
+		dest, _ = jsontext.AppendQuote(dest, p.K)
+		dest = append(dest, ':')
 
 		switch v := p.V.(type) {
 		case string:
-			b.Modify(func(data []byte) []byte {
-				data, _ = jsontext.AppendQuote(data, v)
-				return data
-			})
+			dest, _ = jsontext.AppendQuote(dest, v)
 		case error:
-			b.Modify(func(data []byte) []byte {
-				data, _ = jsontext.AppendQuote(data, v.Error())
-				return data
-			})
+			dest, _ = jsontext.AppendQuote(dest, v.Error())
 		case int:
-			b.AppendInt(int64(v), 10)
+			dest = strconv.AppendInt(dest, int64(v), 10)
 		case int64:
-			b.AppendInt(v, 10)
+			dest = strconv.AppendInt(dest, v, 10)
 		case int32:
-			b.AppendInt(int64(v), 10)
+			dest = strconv.AppendInt(dest, int64(v), 10)
 		case int16:
-			b.AppendInt(int64(v), 10)
+			dest = strconv.AppendInt(dest, int64(v), 10)
 		case int8:
-			b.AppendInt(int64(v), 10)
+			dest = strconv.AppendInt(dest, int64(v), 10)
 		case uint:
-			b.AppendUint(uint64(v), 10)
+			dest = strconv.AppendUint(dest, uint64(v), 10)
 		case uint64:
-			b.AppendUint(v, 10)
+			dest = strconv.AppendUint(dest, v, 10)
 		case uint32:
-			b.AppendUint(uint64(v), 10)
+			dest = strconv.AppendUint(dest, uint64(v), 10)
 		case uint16:
-			b.AppendUint(uint64(v), 10)
+			dest = strconv.AppendUint(dest, uint64(v), 10)
 		case uint8:
-			b.AppendUint(uint64(v), 10)
+			dest = strconv.AppendUint(dest, uint64(v), 10)
 		case float32:
-			b.AppendFloat(float64(v), 'f', -1, 32)
+			dest = strconv.AppendFloat(dest, float64(v), 'f', -1, 32)
 		case float64:
-			b.AppendFloat(v, 'f', -1, 64)
+			dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
 		default:
 			val, err := json.Marshal(p.V)
 			if err != nil {
 				val = []byte(`"Err(` + err.Error() + `)"`)
 			}
-			b.AppendBytes(val...)
+			dest = append(dest, val...)
 		}
 
-		b.AppendBytes('}')
+		dest = append(dest, '}')
 	}
+
+	return dest
 }

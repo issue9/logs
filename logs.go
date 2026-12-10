@@ -89,14 +89,15 @@ func New(h Handler, o ...Option) *Logs {
 	}
 
 	// 根对象为所有级别的日志创建实例
+	attrs := map2Slice(oo.printer, oo.rawAttrs)
+	pattrs := h.Prepare(nil, attrs)
 	for lv := range levelStrings {
-		ll := &Logger{
-			level: lv,
-			logs:  l,
-			attrs: map2Slice(oo.printer, oo.rawAttrs),
+		l.loggers[lv] = &Logger{
+			level:        lv,
+			logs:         l,
+			attrs:        attrs,
+			prepareAttrs: pattrs,
 		}
-		h.Prepare(ll, ll.level, ll.attrs)
-		l.loggers[lv] = ll
 	}
 
 	return l

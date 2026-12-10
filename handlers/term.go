@@ -6,19 +6,16 @@ package handlers
 
 import (
 	"io"
-	"slices"
 
 	"github.com/issue9/term/v3/colors"
 
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/buffer"
 	"github.com/issue9/logs/v8/handlers/internal"
 	"github.com/issue9/logs/v8/writers"
 )
 
 type termHandler struct {
 	textHandler
-	levels [logs.LevelFatal + 1][]byte // 将所有的颜色进行缓存
 }
 
 var defaultTermColors = map[logs.Level]colors.Color{
@@ -54,21 +51,14 @@ func NewTerm(w io.Writer, foreColors map[logs.Level]colors.Color, timeLayout str
 	return &termHandler{
 		w:          writers.Lock(w),
 		timeLayout: timeLayout,
-		attrs:      map[*logs.Logger][]byte{},
-		level:      map[*logs.Logger][]byte{},
 		levels:     levels,
 	}
 }
 
-func (h *termHandler) Handle(e *logs.Record, l *logs.Logger) error { return h.handle(e, l) }
+func (h *termHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {
+	return h.handle(e, attrs)
+}
 
-func (h *termHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	buf := buffer.New(false)
-	defer buf.Free()
-
-	internal.AppendAttrsAsText(buf, attrs)
-	h.attrs[l] = slices.Clone(buf.Bytes())
-
-	buf.Reset(false)
-	h.level[l] = h.levels[lv]
+func (h *termHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+	return internal.AppendAttrsAsText(dest, attrs)
 }

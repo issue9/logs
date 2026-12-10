@@ -19,60 +19,75 @@ import (
 	"github.com/issue9/logs/v8/buffer"
 )
 
-func (h *journalHandler) buildMessage(buf *buffer.Buffer, l *logs.Logger, e *logs.Record) {
-	appendString(buf, "PRIORITY", strconv.Itoa(h.priority[l]))
+func (h *journalHandler) buildMessage(buf *buffer.Buffer, e *logs.Record, attrs []byte) {
+	buf.Modify(func(dest []byte) []byte {
+		dest = append(dest, h.priorities[e.Level()]...)
 
-	if e.Options().Location() {
-		appendString(buf, "CODE_FILE", e.Path)
-		appendString(buf, "CODE_LINE", strconv.Itoa(e.Line))
-	}
-	if e.Options().Created() {
-		appendString(buf, "CREATED", e.Created.Format(time.RFC3339))
-	}
+		if e.Options().Location() {
+			dest = appendString(dest, "CODE_FILE", e.Path)
+			dest = appendString(dest, "CODE_LINE", strconv.Itoa(e.Line))
+		}
+		if e.Options().Created() {
+			dest = appendString(dest, "CREATED", e.Created.Format(time.RFC3339))
+		}
 
-	appendBufferFunc(buf, "MESSAGE", e.AppendMessage)
+		dest = appendBufferFunc(dest, "MESSAGE", e.AppendMessage)
 
-	for _, attr := range h.attrs[l] {
-		appendString(buf, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
+		dest = append(dest, attrs...)
+
+		for _, attr := range e.Attrs {
+			dest = appendString(dest, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
+		}
+
+		return dest
+	})
+}
+
+func (h *journalHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
+	for _, attr := range attrs {
+		dest = appendString(dest, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
 	}
-	for _, attr := range e.Attrs {
-		appendString(buf, strings.ToUpper(attr.K), conv.MustString(attr.V, ""))
-	}
+	return dest
 }
 
 // 要求 K 必须是大写的
-func appendString(buf *buffer.Buffer, k, v string) {
+func appendString(dest []byte, k, v string) []byte {
 	if strings.ContainsRune(v, '\n') {
-		buf.AppendString(k).
-			AppendBytes('\n').
-			Modify(func(b []byte) []byte {
-				return binary.LittleEndian.AppendUint64(b, uint64(len(v)))
-			}).
-			AppendString(v).
-			AppendBytes('\n')
+		dest = append(dest, k...)
+		dest = append(dest, '\n')
+		dest = binary.LittleEndian.AppendUint64(dest, uint64(len(v)))
+		dest = append(dest, v...)
+		dest = append(dest, '\n')
 	} else {
-		buf.AppendString(k).AppendBytes('=').AppendString(v).AppendBytes('\n')
+		dest = append(dest, k...)
+		dest = append(dest, '=')
+		dest = append(dest, v...)
+		dest = append(dest, '\n')
 	}
+
+	return dest
 }
 
-func appendBytes(buf *buffer.Buffer, k string, v []byte) {
+func appendBytes(bs []byte, k string, v []byte) []byte {
 	if bytes.IndexByte(v, '\n') >= 0 {
-		buf.AppendString(k).
-			AppendBytes('\n').
-			Modify(func(b []byte) []byte {
-				return binary.LittleEndian.AppendUint64(b, uint64(len(v)))
-			}).
-			AppendBytes(v...).
-			AppendBytes('\n')
+		bs = append(bs, k...)
+		bs = append(bs, '\n')
+		bs = binary.LittleEndian.AppendUint64(bs, uint64(len(v)))
+		bs = append(bs, v...)
+		bs = append(bs, '\n')
 	} else {
-		buf.AppendString(k).AppendBytes('=').AppendBytes(v...).AppendBytes('\n')
+		bs = append(bs, k...)
+		bs = append(bs, '=')
+		bs = append(bs, v...)
+		bs = append(bs, '\n')
 	}
+	return bs
 }
 
-func appendBufferFunc(buf *buffer.Buffer, k string, f buffer.BufferFunc) {
-	tmp := buffer.New(buf.Detail())
+func appendBufferFunc(bs []byte, k string, f buffer.BufferFunc) []byte {
+	tmp := buffer.New(false)
 	tmp.AppendFunc(f)
-	bs := tmp.Bytes()
-	appendBytes(buf, k, bs)
+	bs = appendBytes(bs, k, tmp.Bytes())
 	tmp.Free()
+	return bs
 }

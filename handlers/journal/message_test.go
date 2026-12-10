@@ -19,7 +19,6 @@ import (
 func TestBuildMessage(t *testing.T) {
 	tests := []struct {
 		name        string
-		level       logs.Level
 		path        string
 		line        int
 		message     buffer.BufferFunc
@@ -29,24 +28,22 @@ func TestBuildMessage(t *testing.T) {
 	}{
 		{
 			name:        "single line",
-			level:       logs.LevelInfo,
 			path:        "/tmp/app.go",
 			line:        12,
 			message:     func(buf *buffer.Buffer) { buf.AppendString("ready") },
 			handlerAttr: []logs.Attr{{K: "APP_NAME", V: "journal"}},
 			recordAttr:  []logs.Attr{{K: "REQUEST_ID", V: 17}},
-			want:        []byte("PRIORITY=6\nCODE_FILE=/tmp/app.go\nCODE_LINE=12\nMESSAGE=ready\nAPP_NAME=journal\nREQUEST_ID=17\n"),
+			want:        []byte("PRIORITY=4\nCODE_FILE=/tmp/app.go\nCODE_LINE=12\nMESSAGE=ready\nAPP_NAME=journal\nREQUEST_ID=17\n"),
 		},
 		{
-			name:  "multi line",
-			level: logs.LevelError,
+			name: "multi line",
 			message: func(buf *buffer.Buffer) {
 				buf.AppendString("line 1\nline 2")
 			},
 			handlerAttr: []logs.Attr{{K: "DETAIL", V: "first\nsecond"}},
 			recordAttr:  []logs.Attr{{K: "COUNT", V: 2}},
 			want: func() []byte {
-				want := []byte("PRIORITY=3\nCODE_FILE=\nCODE_LINE=0\n")
+				want := []byte("PRIORITY=4\nCODE_FILE=\nCODE_LINE=0\n")
 				want = append(want, multilineField("MESSAGE", []byte("line 1\nline 2"))...)
 				want = append(want, multilineField("DETAIL", []byte("first\nsecond"))...)
 				return append(want, []byte("COUNT=2\n")...)
@@ -68,9 +65,10 @@ func TestBuildMessage(t *testing.T) {
 			record.AppendMessage = tt.message
 			record.Attrs = tt.recordAttr
 
-			buf := newJournalTestBuffer(t)
-			handler.Prepare(l.WARN(), tt.level, tt.handlerAttr)
-			handler.buildMessage(buf, warn, record)
+			buf := buffer.New(false)
+			defer buf.Free()
+			dest := handler.Prepare(nil, tt.handlerAttr)
+			handler.buildMessage(buf, record, dest)
 
 			a.Equal(string(buf.Bytes()), string(tt.want))
 		})
@@ -107,9 +105,9 @@ func TestAppendString(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := assert.New(t, false)
-			buf := newJournalTestBuffer(t)
-			appendString(buf, tt.key, tt.value)
-			a.Equal(buf.Bytes(), tt.want)
+			var dest []byte
+			dest = appendString(dest, tt.key, tt.value)
+			a.Equal(dest, tt.want)
 		})
 	}
 }
@@ -144,9 +142,8 @@ func TestAppendBytes(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := assert.New(t, false)
-			buf := newJournalTestBuffer(t)
-			appendBytes(buf, tt.key, tt.value)
-			a.Equal(buf.Bytes(), tt.want)
+			dest := appendBytes(nil, tt.key, tt.value)
+			a.Equal(dest, tt.want)
 		})
 	}
 }
@@ -172,20 +169,12 @@ func TestAppendBufferFunc(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			a := assert.New(t, false)
-			buf := newJournalTestBuffer(t)
-			appendBufferFunc(buf, "MESSAGE", func(tmp *buffer.Buffer) {
+			dest := appendBufferFunc(nil, "MESSAGE", func(tmp *buffer.Buffer) {
 				tmp.AppendString(tt.value)
 			})
-			a.Equal(buf.Bytes(), tt.want)
+			a.Equal(dest, tt.want)
 		})
 	}
-}
-
-func newJournalTestBuffer(t *testing.T) *buffer.Buffer {
-	t.Helper()
-	buf := buffer.New(false)
-	t.Cleanup(buf.Free)
-	return buf
 }
 
 func multilineField(key string, value []byte) []byte {

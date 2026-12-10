@@ -20,14 +20,14 @@ import (
 
 func TestBuildMessage(t *testing.T) {
 	tests := []struct {
-		name         string
-		handler      *syslogHandler
-		prepareAttrs map[string]any
-		created      time.Time
-		options      []logs.Option
-		attrs        []logs.Attr
-		message      string
-		want         string
+		name        string
+		handler     *syslogHandler
+		appendAttrs map[string]any
+		created     time.Time
+		options     []logs.Option
+		recordAttrs []logs.Attr
+		message     string
+		want        string
 	}{
 		{
 			name:    "默认",
@@ -46,10 +46,10 @@ func TestBuildMessage(t *testing.T) {
 				WithMsgIDName("mid"),
 				WithOctetCounted(true),
 			).(*syslogHandler),
-			prepareAttrs: map[string]any{"scope": "global"},
-			created:      time.Date(2024, time.January, 2, 3, 4, 5, 0, time.UTC),
-			options:      []logs.Option{logs.WithCreated(true)},
-			attrs: []logs.Attr{
+			appendAttrs: map[string]any{"scope": "global"},
+			created:     time.Date(2024, time.January, 2, 3, 4, 5, 0, time.UTC),
+			options:     []logs.Option{logs.WithCreated(true)},
+			recordAttrs: []logs.Attr{
 				{K: "pid", V: 123},
 				{K: "mid", V: "req"},
 				{K: "note", V: `a"b]c\d`},
@@ -69,9 +69,9 @@ func TestBuildMessage(t *testing.T) {
 			defer logger.Free()
 
 			warn := logger.WARN()
-			warn.AppendAttrs(tt.prepareAttrs)
+			warn.AppendAttrs(tt.appendAttrs)
 			record := warn.NewRecord()
-			for _, attr := range tt.attrs {
+			for _, attr := range tt.recordAttrs {
 				record.With(attr.K, attr.V)
 			}
 			record.String(tt.message)

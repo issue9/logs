@@ -21,7 +21,7 @@ import (
 
 func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record, attrs []byte, rattrs []logs.Attr) {
 	// <PRI>VERSION SP TIMESTAMP SP HOSTNAME SP APP-NAME SP PROCID SP MSGID SP STRUCTURED-DATA SP MSG
-	buf.AppendBytes('<').AppendInt(int64(calcPriority(GetSeverityByLevel(e.Level()), h.o.facility)), 10).AppendBytes('>')
+	buf.AppendBytes('<').AppendInt(int64(calcPriority(GetSeverityByLevel(e.Level()), h.facility)), 10).AppendBytes('>')
 	buf.AppendInt(int64(Version), 10).AppendBytes(' ')
 
 	if e.Options().Created() {
@@ -31,23 +31,23 @@ func (h *syslogHandler) buildMessage(buf *buffer.Buffer, e *logs.Record, attrs [
 	}
 	buf.AppendBytes(' ')
 
-	appendField(buf, h.o.hostname)
+	appendField(buf, h.hostname)
 	buf.AppendBytes(' ')
-	appendField(buf, h.o.appName)
+	appendField(buf, h.appName)
 	buf.AppendBytes(' ')
 
 	// PROCID 和 MSGID 从同名属性中取值，找不到时输出 NILVALUE。
-	appendField(buf, findAttr(rattrs, e.Attrs, h.o.procIDName))
+	appendField(buf, findAttr(rattrs, e.Attrs, h.procIDName))
 	buf.AppendBytes(' ')
-	appendField(buf, findAttr(rattrs, e.Attrs, h.o.msgIDName))
+	appendField(buf, findAttr(rattrs, e.Attrs, h.msgIDName))
 	buf.AppendBytes(' ')
 
-	appendSD(buf, h.o.sdid, attrs, e.Attrs)
+	appendSD(buf, h.sdid, attrs, e.Attrs)
 	buf.AppendBytes(' ')
 
 	e.AppendMessage(buf)
 
-	if h.o.octetCounted {
+	if h.octetCounted {
 		// MSG-LEN SP SYSLOG-MSG，接收方按长度定界，不能再追加 LF trailer。
 		prependOctetCount(buf)
 	}

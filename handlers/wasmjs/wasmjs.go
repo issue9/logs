@@ -21,30 +21,14 @@ import (
 	"github.com/issue9/logs/v8/buffer"
 )
 
-type jsHandler struct {
-	funcName map[*logs.Logger]string
-	attrs    map[*logs.Logger][]logs.Attr
-}
+type jsHandler struct{}
 
 // New 声明用于浏览器端的 [logs.Handler] 实现
 //
 // 仅是简单地将日志转换到浏览器的 console 实例中。
-func New() logs.Handler {
-	return &jsHandler{
-		funcName: make(map[*logs.Logger]string, 10),
-		attrs:    make(map[*logs.Logger][]logs.Attr, 10),
-	}
-}
+func New() logs.Handler { return jsHandler{} }
 
-func (h *jsHandler) Prepare(l *logs.Logger, lv logs.Level, attrs []logs.Attr) {
-	h.funcName[l] = getFuncNameByLevel(lv)
-	h.attrs[l] = attrs
-}
-
-func (h *jsHandler) ReleasePrepare(l *logs.Logger) {
-	delete(h.attrs, l)
-	delete(h.funcName, l)
-}
+func (h jsHandler) Prepare(bs []byte, attrs []logs.Attr) []byte { return nil }
 
 func getFuncNameByLevel(lv logs.Level) string {
 	switch lv {
@@ -65,14 +49,9 @@ func getFuncNameByLevel(lv logs.Level) string {
 	}
 }
 
-func (h *jsHandler) Handle(e *logs.Record, l *logs.Logger) error {
-	println("------------------", h.funcName[l], len(h.funcName))
-	return h.handle(e, l, h.funcName[l])
-}
-
-// call 为 console.info 等方法的名称，比如 info 和 error 等
-func (h *jsHandler) handle(e *logs.Record, l *logs.Logger, call string) error {
-	var vals = make([]any, 0, 4)
+func (h jsHandler) Handle(e *logs.Record, _ []byte, rawAttrs []logs.Attr) error {
+	call := getFuncNameByLevel(e.Level()) // console 中的方法名称，比如 info 和 error 等
+	var vals = make([]any, 0, 4)          // 传递给 call 方法的参数列表
 
 	if e.Options().Created() {
 		vals = append(vals, js.Global().Get("Date").New(e.Created.UnixMilli()))
@@ -88,7 +67,7 @@ func (h *jsHandler) handle(e *logs.Record, l *logs.Logger, call string) error {
 	b.Free()
 
 	attrs := js.Global().Get("Map").New()
-	appendAttrs(attrs, h.attrs[l])
+	appendAttrs(attrs, rawAttrs)
 	appendAttrs(attrs, e.Attrs)
 	vals = append(vals, attrs)
 

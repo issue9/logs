@@ -10,23 +10,28 @@ package syslog
 import (
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/buffer"
+	"github.com/issue9/logs/v8/handlers/internal"
 )
 
 // Version syslog 日志的版本号
 const Version = 1
 
 type syslogHandler struct {
-	o *options
+	dialer       Dialer
+	hostname     string
+	appName      string
+	procIDName   string
+	msgIDName    string
+	sdid         string
+	facility     Facility
+	octetCounted bool
+	conn         *internal.Conn
 }
 
 // New 提供支持 [RFC5424] 的 [logs.Handler]
 //
 // [RFC5424]: https://www.rfc-editor.org/rfc/rfc5424
-func New(o ...Option) logs.Handler {
-	return &syslogHandler{
-		o: buildOptions(o...),
-	}
-}
+func New(o ...Option) logs.Handler { return buildOptions(o...) }
 
 func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
 	// h.o / h.severity / h.attrs 在构造之后不再修改，可以在锁外构建报文。
@@ -34,7 +39,7 @@ func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr)
 	defer buf.Free()
 	h.buildMessage(buf, e, attrs, rattrs)
 
-	return h.o.conn.Write(buf.Bytes())
+	return h.conn.Write(buf.Bytes())
 }
 
 func (h *syslogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {

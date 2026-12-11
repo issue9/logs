@@ -18,15 +18,13 @@ import (
 )
 
 type jsonHandler struct {
-	w      io.Writer                   // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
-	levels [logs.LevelFatal + 1][]byte // 预处理的 level 内容
+	textHandler
 
 	levelName   []byte
 	messageName []byte
 	createdName []byte
 	pathName    []byte
 	attrsName   []byte
-	timeFormat  string
 }
 
 type JSONOption func(*jsonHandler)
@@ -75,7 +73,7 @@ func WithJSONNames(level, msg, created, path, attrs string) JSONOption {
 
 // WithJSONTimeFormat 自定义时间的显示格式
 func WithJSONTimeFormat(layout string) JSONOption {
-	return func(h *jsonHandler) { h.timeFormat = layout }
+	return func(h *jsonHandler) { h.timeLayout = layout }
 }
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
@@ -86,7 +84,7 @@ func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 		createdName: []byte(`"created":`),
 		pathName:    []byte(`"path":`),
 		attrsName:   []byte(`"attrs":`),
-		timeFormat:  time.RFC3339,
+		timeLayout:  time.RFC3339,
 	}
 
 	for _, oo := range o {
@@ -125,7 +123,7 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 	})
 
 	if e.Options().Created() {
-		b.AppendBytes(',').AppendBytes(h.createdName...).AppendBytes('"').AppendTime(e.Created, h.timeFormat).AppendBytes('"')
+		b.AppendBytes(',').AppendBytes(h.createdName...).AppendBytes('"').AppendTime(e.Created, h.timeLayout).AppendBytes('"')
 	}
 
 	if e.Options().Location() {
@@ -205,11 +203,11 @@ func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
 			dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
 		case time.Time:
 			dest = append(dest, '"')
-			dest = v.AppendFormat(dest, h.timeFormat)
+			dest = v.AppendFormat(dest, h.timeLayout)
 			dest = append(dest, '"')
 		case *time.Time:
 			dest = append(dest, '"')
-			dest = v.AppendFormat(dest, h.timeFormat)
+			dest = v.AppendFormat(dest, h.timeLayout)
 			dest = append(dest, '"')
 		default:
 			val, err := json.Marshal(p.V)

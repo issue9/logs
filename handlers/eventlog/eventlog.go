@@ -72,7 +72,7 @@ func (h *eventlogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Att
 	buf.AppendFunc(e.AppendMessage)
 
 	buf.AppendBytes(attrs...)
-	buf.Modify(func(b []byte) []byte { return internal.AppendAttrsAsText(b, e.Attrs) })
+	buf.Modify(func(b []byte) []byte { return internal.AppendAttrsAsText(b, e.Attrs, h.timeLayout) })
 
 	buf.AppendBytes('\n')
 
@@ -80,7 +80,7 @@ func (h *eventlogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Att
 }
 
 func (h *eventlogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return internal.AppendAttrsAsText(dest, attrs)
+	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout)
 }
 
 func (h *eventlogHandler) getLogFunc(lv logs.Level) logFunc {

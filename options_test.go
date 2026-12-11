@@ -17,7 +17,7 @@ func TestBuildOptions(t *testing.T) {
 		a := a.New(t)
 		o := buildOptions(nil)
 		a.NotNil(o).
-			NotZero(o.levels).
+			NotZero(o.levels.Load()).
 			NotNil(o.errhandler).
 			False(o.Detail())
 	})
@@ -26,7 +26,7 @@ func TestBuildOptions(t *testing.T) {
 		a := a.New(t)
 		o := buildOptions(nil, WithDetail(true), WithLevels(LevelDebug, LevelError))
 		a.NotNil(o).
-			Equal(o.levels, levels2Uint8([]Level{LevelDebug, LevelError})).
+			Equal(o.levels.Load(), levels2Uint32([]Level{LevelDebug, LevelError})).
 			True(o.Detail())
 	})
 }

@@ -61,8 +61,8 @@ func ParseLevel(s string) (Level, error) {
 	return -1, localeutil.Error("invalid level %s", s)
 }
 
-func levels2Uint8(levels []Level) uint8 {
-	var ret uint8
+func levels2Uint32(levels []Level) uint32 {
+	var ret uint32
 	for _, l := range levels {
 		if IsValidLevel(l) {
 			ret |= 1 << l

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"sync/atomic"
 
 	"github.com/issue9/localeutil"
 )
@@ -27,7 +28,7 @@ type ErrorHandler = func(any)
 
 // Options 日志的全局设置对象
 type Options struct {
-	levels     uint8
+	levels     atomic.Uint32
 	location   bool
 	detail     bool
 	created    bool
@@ -46,8 +47,8 @@ func buildOptions(h Handler, o ...Option) *Options {
 	for _, opt := range o {
 		opt(ret)
 	}
-	if ret.levels == 0 {
-		ret.levels = levels2Uint8(AllLevels())
+	if ret.levels.Load() == 0 {
+		ret.levels.Store(levels2Uint32(AllLevels()))
 	}
 
 	if ret.errhandler == nil {
@@ -69,7 +70,11 @@ func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }
 // WithLevels 指定启用的日志级别
 //
 // 之后也可以通过 [Options.Enable] 进行修改。
-func WithLevels(lv ...Level) Option { return func(o *Options) { o.levels = levels2Uint8(lv) } }
+func WithLevels(lv ...Level) Option {
+	return func(o *Options) {
+		o.levels.Store(levels2Uint32(lv))
+	}
+}
 
 // WithLocale 指定本地化信息
 //
@@ -126,7 +131,7 @@ func (o *Options) Detail() bool { return o.detail }
 // Enable 允许的日志通道
 //
 // 调用此函数之后，所有不在 level 参数的通道都将被关闭。
-func (o *Options) Enable(level ...Level) { o.levels = levels2Uint8(level) }
+func (o *Options) Enable(level ...Level) { o.levels.Store(levels2Uint32(level)) }
 
 // IsEnable 指定级别日志是否会真实被启用
 func (o *Options) IsEnable(l Level) bool {
@@ -134,8 +139,8 @@ func (o *Options) IsEnable(l Level) bool {
 		return false
 	}
 
-	v := uint8(1) << l
-	return o.levels&v == v
+	v := uint32(1) << l
+	return o.levels.Load()&v == v
 }
 
 // Options 返回全局配置对象

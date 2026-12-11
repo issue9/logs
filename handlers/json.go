@@ -20,22 +20,91 @@ import (
 type jsonHandler struct {
 	w      io.Writer                   // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
 	levels [logs.LevelFatal + 1][]byte // 预处理的 level 内容
+
+	levelName   []byte
+	messageName []byte
+	createdName []byte
+	pathName    []byte
+	attrsName   []byte
+	timeFormat  string
+}
+
+type JSONOption func(*jsonHandler)
+
+// WithJSONNames 自定义字段的名称
+//
+// [logs.Record] 的相关字段会指定以下的默认值：
+//   - 日志级别 level
+//   - 日志内容 message
+//   - 触发日志所在的位置 path
+//   - 触发日志的时间 created
+//   - 日志属性 attrs
+//
+// 此方法可以修改这些默认值
+func WithJSONNames(level, msg, created, path, attrs string) JSONOption {
+	quote := func(v string) []byte {
+		name, err := jsontext.AppendQuote(nil, v)
+		if err != nil {
+			panic(err)
+		}
+		return append(name, ':')
+	}
+
+	return func(h *jsonHandler) {
+		if level != "" {
+			h.levelName = quote(level)
+		}
+
+		if msg != "" {
+			h.messageName = quote(msg)
+		}
+
+		if created != "" {
+			h.createdName = quote(created)
+		}
+
+		if path != "" {
+			h.pathName = quote(path)
+		}
+
+		if attrs != "" {
+			h.attrsName = quote(attrs)
+		}
+	}
+}
+
+// WithJSONTimeFormat 自定义时间的显示格式
+func WithJSONTimeFormat(layout string) JSONOption {
+	return func(h *jsonHandler) { h.timeFormat = layout }
 }
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
-func NewJSON(w io.Writer) logs.Handler {
+func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
+	opt := &jsonHandler{
+		levelName:   []byte(`"level":`),
+		messageName: []byte(`"message":`),
+		createdName: []byte(`"created":`),
+		pathName:    []byte(`"path":`),
+		attrsName:   []byte(`"attrs":`),
+		timeFormat:  time.RFC3339,
+	}
+
+	for _, oo := range o {
+		oo(opt)
+	}
+
 	buf := buffer.New(false)
 	defer buf.Free()
 	levels := [logs.LevelFatal + 1][]byte{}
 	for i := range logs.LevelFatal + 1 {
-		levels[i] = slices.Clone(buf.AppendString(`"level":"`).AppendString(i.String()).AppendString(`",`).Bytes())
+		buf.AppendBytes(opt.levelName...).AppendBytes('"').AppendString(i.String()).AppendString(`",`)
+		levels[i] = slices.Clone(buf.Bytes())
 		buf.Reset(false)
 	}
 
-	return &jsonHandler{
-		w:      writers.Lock(w),
-		levels: levels,
-	}
+	opt.w = writers.Lock(w)
+	opt.levels = levels
+	return opt
 }
 
 func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
@@ -46,7 +115,7 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 
 	b.AppendBytes(h.levels[e.Level()]...)
 
-	b.AppendString(`"message":`)
+	b.AppendBytes(h.messageName...)
 
 	tmp := buffer.New(b.Detail())
 	e.AppendMessage(tmp)
@@ -56,11 +125,11 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 	})
 
 	if e.Options().Created() {
-		b.AppendString(`,"created":"`).AppendTime(e.Created, time.RFC3339).AppendBytes('"')
+		b.AppendBytes(',').AppendBytes(h.createdName...).AppendBytes('"').AppendTime(e.Created, h.timeFormat).AppendBytes('"')
 	}
 
 	if e.Options().Location() {
-		b.AppendString(`,"path":`)
+		b.AppendBytes(',').AppendBytes(h.pathName...)
 
 		tmp.Reset(b.Detail())
 		tmp.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
@@ -73,7 +142,7 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 	tmp.Free()
 
 	if len(e.Attrs) > 0 || len(attrs) > 0 {
-		b.AppendString(`,"attrs":[`)
+		b.AppendBytes(',').AppendBytes(h.attrsName...).AppendBytes('[')
 
 		b.AppendBytes(attrs...)
 
@@ -134,6 +203,14 @@ func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
 			dest = strconv.AppendFloat(dest, float64(v), 'f', -1, 32)
 		case float64:
 			dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
+		case time.Time:
+			dest = append(dest, '"')
+			dest = v.AppendFormat(dest, h.timeFormat)
+			dest = append(dest, '"')
+		case *time.Time:
+			dest = append(dest, '"')
+			dest = v.AppendFormat(dest, h.timeFormat)
+			dest = append(dest, '"')
 		default:
 			val, err := json.Marshal(p.V)
 			if err != nil {

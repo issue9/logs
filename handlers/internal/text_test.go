@@ -6,6 +6,7 @@ package internal
 
 import (
 	"testing"
+	"time"
 
 	"github.com/issue9/assert/v6"
 
@@ -15,6 +16,9 @@ import (
 func TestAppendAttrsAsText(t *testing.T) {
 	a := assert.New(t, false)
 	b := []byte("prefix")
+
+	now := time.Now()
+	timeLayout := logs.DateNanoLayout
 
 	b = AppendAttrsAsText(b, []logs.Attr{
 		{K: "string", V: "value"},
@@ -30,12 +34,15 @@ func TestAppendAttrsAsText(t *testing.T) {
 		{K: "uint8", V: uint8(5)},
 		{K: "float32", V: float32(1.25)},
 		{K: "float64", V: float64(-2.5)},
+		{K: "time", V: now},
 		{K: "other", V: []int{1, 2}},
-	})
+	}, timeLayout)
 
-	const want = "prefix string=value int=-1 int64=-2 int32=-3 int16=-4 int8=-5 uint=1 uint64=2 uint32=3 uint16=4 uint8=5 float32=1.25 float64=-2.5 other=[1 2]"
+	timeF := now.Format(timeLayout)
+	want := "prefix string=value int=-1 int64=-2 int32=-3 int16=-4 int8=-5 uint=1 uint64=2 uint32=3 uint16=4 uint8=5 float32=1.25 float64=-2.5 time=" + timeF + " other=[1 2]"
 	a.Equal(string(b), want)
 
-	AppendAttrsAsText(b, nil)
+	// 插入空对象，结果不变
+	AppendAttrsAsText(b, nil, timeLayout)
 	a.Equal(string(b), want)
 }

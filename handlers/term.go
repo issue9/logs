@@ -60,5 +60,5 @@ func (h *termHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error 
 }
 
 func (h *termHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return internal.AppendAttrsAsText(dest, attrs)
+	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout)
 }

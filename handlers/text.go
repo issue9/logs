@@ -68,7 +68,7 @@ func (h *textHandler) handle(e *logs.Record, attrs []byte) error {
 
 	buf.AppendBytes(attrs...)
 
-	buf.Modify(func(b []byte) []byte { return internal.AppendAttrsAsText(b, e.Attrs) })
+	buf.Modify(func(b []byte) []byte { return internal.AppendAttrsAsText(b, e.Attrs, h.timeLayout) })
 
 	buf.AppendBytes('\n')
 
@@ -78,5 +78,5 @@ func (h *textHandler) handle(e *logs.Record, attrs []byte) error {
 }
 
 func (h *textHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return internal.AppendAttrsAsText(dest, attrs)
+	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout)
 }

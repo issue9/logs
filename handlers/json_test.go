@@ -23,12 +23,12 @@ func TestJSONHandler(t *testing.T) {
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewJSON(buf, WithJSONNames("l", "ms\"g", "", "", ""), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject(`m"1`))
 	l.Handler().Handle(e, nil, nil)
-	a.Equal(buf.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
+	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)

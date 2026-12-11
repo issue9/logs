@@ -7,12 +7,13 @@ package internal
 import (
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/issue9/logs/v8"
 )
 
 // AppendAttrsAsText 以 key=value 的形式将 attrs 追加到 b 中
-func AppendAttrsAsText(bs []byte, attrs []logs.Attr) []byte {
+func AppendAttrsAsText(bs []byte, attrs []logs.Attr, timeLayout string) []byte {
 	for _, p := range attrs {
 		bs = append(bs, ' ')
 		bs = append(bs, p.K...)
@@ -44,6 +45,10 @@ func AppendAttrsAsText(bs []byte, attrs []logs.Attr) []byte {
 			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 32)
 		case float64:
 			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 64)
+		case time.Time:
+			bs = v.AppendFormat(bs, timeLayout)
+		case *time.Time:
+			bs = v.AppendFormat(bs, timeLayout)
 		default:
 			bs = fmt.Append(bs, p.V)
 		}

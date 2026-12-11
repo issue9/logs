@@ -48,8 +48,9 @@ func BenchmarkHandler_Handle(b *testing.B) {
 
 func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 	a := assert.New(b, false)
-	l := logs.New(h)
+	l := logs.New(h, logs.WithCreated(true), logs.WithLocation(true))
 	a.NotNil(l)
+	now := time.Now()
 
 	b.Run("attrs=1", func(b *testing.B) {
 		a := a.New(b)
@@ -67,7 +68,7 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 		b.ReportAllocs()
 		var dest []byte
 		for b.Loop() {
-			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}})
+			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}})
 			dest = dest[:0]
 		}
 		a.NotNil(dest)
@@ -78,7 +79,7 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 		b.ReportAllocs()
 		var dest []byte
 		for b.Loop() {
-			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: 3}, {K: "K4", V: 4}, {K: "k5", V: 5}})
+			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}, {K: "K4", V: 4}, {K: "k5", V: 5}})
 			dest = dest[:0]
 		}
 		a.NotNil(dest)
@@ -86,9 +87,9 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 }
 
 func benchHandler_Handle(h logs.Handler, b *testing.B) {
-	l := logs.New(h)
-	l.Options().Enable(logs.LevelError)
+	l := logs.New(h, logs.WithLevels(logs.LevelError), logs.WithCreated(true), logs.WithLocation(true))
 	err := l.ERROR()
+	now := time.Now()
 
 	b.Run("attr=nil", func(b *testing.B) {
 		b.ReportAllocs()
@@ -100,14 +101,14 @@ func benchHandler_Handle(h logs.Handler, b *testing.B) {
 	b.Run("attr=3", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			e := err.NewRecord().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang"))
+			e := err.NewRecord().With("k1", "v1").With("k2", now).With("k3", localeutil.Phrase("lang"))
 			e.String("err")
 		}
 	})
 	b.Run("attr=5", func(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
-			e := err.NewRecord().With("k1", "v1").With("k2", 2).With("k3", localeutil.Phrase("lang")).With("k4", time.Now()).With("k5", nil)
+			e := err.NewRecord().With("k1", "v1").With("k2", now).With("k3", localeutil.Phrase("lang")).With("k4", time.Now()).With("k5", nil)
 			e.String("err")
 		}
 	})

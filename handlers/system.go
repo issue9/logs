@@ -2,18 +2,32 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build darwin
-
 package handlers
 
 import "github.com/issue9/logs/v8"
 
-// NewSystem 构建写入当前系统日志的 [logs.Handler] 实现
+type systemOptions struct {
+	fallback logs.Handler
+}
+
+type SystemOption = func(*systemOptions)
+
+// WithSystemFallback 当当前系统的日志系统无法使用时的降级方案
 //
-// 暂时不支持当前系统，如果未指定 fallback，会直接 panic 否则返回 fallback 作为默认实现。
-func NewSystem(fallback logs.Handler) logs.Handler {
-	if fallback == nil {
-		panic("暂不支持")
+// 并不是所有的函数都支持该选项，只有以下系统对应的 [NewSystem] 支持：
+//   - plan9
+//   - darwin
+//   - windows
+func WithSystemFallback(h logs.Handler) SystemOption {
+	return func(o *systemOptions) {
+		o.fallback = h
 	}
-	return fallback
+}
+
+func buildSystemOptions(o ...SystemOption) *systemOptions {
+	ret := &systemOptions{}
+	for _, opt := range o {
+		opt(ret)
+	}
+	return ret
 }

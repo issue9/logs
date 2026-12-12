@@ -17,7 +17,7 @@ func TestMerge(t *testing.T) {
 
 	textBuf1 := new(bytes.Buffer)
 	jsonBuf1 := new(bytes.Buffer)
-	w1 := Merge(NewText(textBuf1, ""), NewJSON(jsonBuf1))
+	w1 := Merge(NewText(textBuf1), NewJSON(jsonBuf1))
 
 	t.Run("单层", func(t *testing.T) {
 		a = a.New(t)
@@ -35,7 +35,7 @@ func TestMerge(t *testing.T) {
 		jsonBuf1.Reset()
 		textBuf2 := new(bytes.Buffer)
 		jsonBuf2 := new(bytes.Buffer)
-		w2 := Merge(NewText(textBuf2, ""), NewJSON(jsonBuf2))
+		w2 := Merge(NewText(textBuf2), NewJSON(jsonBuf2))
 
 		w := Merge(w1, w2)
 		l := logs.New(w).New(map[string]any{"k2": 2})
@@ -56,18 +56,18 @@ func TestDispatchHandler(t *testing.T) {
 
 	a.PanicString(func() {
 		Dispatch(map[logs.Level]logs.Handler{
-			logs.LevelInfo: NewText(textBuf, ""),
+			logs.LevelInfo: NewText(textBuf),
 			logs.LevelWarn: NewJSON(jsonBuf),
 		})
 	}, "需指定所有 Level 对应的对象")
 
 	w := Dispatch(map[logs.Level]logs.Handler{
-		logs.LevelInfo:  NewText(textBuf, ""),
+		logs.LevelInfo:  NewText(textBuf),
 		logs.LevelWarn:  NewJSON(jsonBuf),
-		logs.LevelDebug: NewText(textBuf, ""),
-		logs.LevelError: NewText(textBuf, ""),
-		logs.LevelFatal: NewText(textBuf, ""),
-		logs.LevelTrace: NewText(textBuf, ""),
+		logs.LevelDebug: NewText(textBuf),
+		logs.LevelError: NewText(textBuf),
+		logs.LevelFatal: NewText(textBuf),
+		logs.LevelTrace: NewText(textBuf),
 	})
 
 	l := logs.New(w)

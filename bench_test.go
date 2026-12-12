@@ -18,8 +18,8 @@ import (
 func BenchmarkLogs_New(b *testing.B) {
 	b.Run("NOP", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewNop()) })
 	b.Run("JSON", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewJSON(&bytes.Buffer{})) })
-	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewText(&bytes.Buffer{}, "")) })
-	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewTerm(&bytes.Buffer{}, nil, "")) })
+	b.Run("Text", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewText(&bytes.Buffer{})) })
+	b.Run("Term", func(b *testing.B) { benchmarkLogs_New(b, handlers.NewTerm(&bytes.Buffer{})) })
 }
 
 func benchmarkLogs_New(b *testing.B, h logs.Handler) {
@@ -71,7 +71,7 @@ func benchmarkLogs_New(b *testing.B, h logs.Handler) {
 func BenchmarkOptions_IsEnabled(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
-	opt := logs.New(handlers.NewText(buf, "")).Options()
+	opt := logs.New(handlers.NewText(buf)).Options()
 	a.NotNil(opt)
 
 	b.Run("enable", func(b *testing.B) {
@@ -94,7 +94,7 @@ func BenchmarkOptions_IsEnabled(b *testing.B) {
 func BenchmarkLogger_NewRecord(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelError)
 
@@ -141,7 +141,7 @@ func BenchmarkLogger_NewRecord(b *testing.B) {
 func BenchmarkLogger_LogLogger(b *testing.B) {
 	a := assert.New(b, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelError)
 

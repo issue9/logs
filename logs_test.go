@@ -37,7 +37,7 @@ func (o marshalErrObject) MarshalJSON() ([]byte, error) {
 func TestLogs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelInfo, logs.LevelWarn, logs.LevelDebug, logs.LevelTrace, logs.LevelError, logs.LevelFatal)
 
@@ -82,7 +82,7 @@ func TestLogs_New(t *testing.T) {
 	a := assert.New(t, false)
 
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	l1 := l.New(map[string]any{"a1": 1})
@@ -105,7 +105,7 @@ func TestLogs_New(t *testing.T) {
 func TestLogs_AppendAttrs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	l.AppendAttrs(map[string]any{"a1": 1})
@@ -143,7 +143,7 @@ func TestOptions_IsEnable(t *testing.T) {
 		True(o.IsEnable(logs.LevelError))
 
 	buf := new(bytes.Buffer)
-	l = logs.New(handlers.NewText(buf, ""))
+	l = logs.New(handlers.NewText(buf))
 	o = l.Options()
 	a.NotNil(l)
 	o.Enable(logs.LevelWarn, logs.LevelError)
@@ -170,7 +170,7 @@ func TestOptions_IsEnable(t *testing.T) {
 
 func TestOptions_EnableInvalid(t *testing.T) {
 	a := assert.New(t, false)
-	l := logs.New(handlers.NewText(new(bytes.Buffer), ""))
+	l := logs.New(handlers.NewText(new(bytes.Buffer)))
 	o := l.Options()
 
 	// 非法级别应被忽略，且不会 panic

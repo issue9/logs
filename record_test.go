@@ -39,7 +39,7 @@ func (e *err) FormatError(p xerrors.Printer) error {
 
 func TestRecord_location(t *testing.T) {
 	a := assert.New(t, false)
-	l := logs.New(handlers.NewText(io.Discard, ""), logs.WithLocation(true), logs.WithCreated(true)).DEBUG()
+	l := logs.New(handlers.NewText(io.Discard), logs.WithLocation(true), logs.WithCreated(true)).DEBUG()
 
 	e := l.NewRecord()
 	a.NotNil(e)
@@ -59,7 +59,7 @@ func TestRecord_Error(t *testing.T) {
 
 	t.Run("error", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
 		a.True(strings.Contains(buf.String(), "record_test.go:64"), buf.String())
@@ -68,21 +68,21 @@ func TestRecord_Error(t *testing.T) {
 	err2 := &err{err: err1}
 	t.Run("xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\n\n"), buf.String())
 	})
 
 	t.Run("xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
 		l.WARN().Error(err2)
 		a.True(strings.HasSuffix(buf.String(), "root\nerror\n"), buf.String())
 	})
 
 	t.Run("2*xerrors>error", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
 		l.WARN().Error(&err{err: err2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\nerror\n"), buf.String())
 	})
@@ -90,7 +90,7 @@ func TestRecord_Error(t *testing.T) {
 	lerr1 := localeutil.Error("loc err")
 	t.Run("locale without catalog", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
 	})
@@ -98,7 +98,7 @@ func TestRecord_Error(t *testing.T) {
 	lerr2 := &err{err: lerr1}
 	t.Run("xerrors>locale without catalog", func(*testing.T) {
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "loc err\n"), buf.String())
 	})
@@ -109,7 +109,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(lerr1)
 		a.True(strings.HasSuffix(buf.String(), "cn\n"), buf.String())
 	})
@@ -120,7 +120,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(lerr2)
 		a.True(strings.HasSuffix(buf.String(), "root\ncn\n"), buf.String())
 	})
@@ -131,7 +131,7 @@ func TestRecord_Error(t *testing.T) {
 		p := message.NewPrinter(language.SimplifiedChinese, message.Catalog(c))
 
 		buf.Reset()
-		l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
+		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithDetail(true), logs.WithLocale(p))
 		l.WARN().Error(&err{err: lerr2})
 		a.True(strings.HasSuffix(buf.String(), "root\nroot\ncn\n"), buf.String())
 	})

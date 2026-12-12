@@ -17,7 +17,7 @@ import (
 
 func dispatch() logs.Handler {
 	return Dispatch(map[logs.Level]logs.Handler{
-		logs.LevelInfo:  NewText(new(bytes.Buffer), ""),
+		logs.LevelInfo:  NewText(new(bytes.Buffer)),
 		logs.LevelDebug: NewJSON(new(bytes.Buffer)),
 		logs.LevelTrace: NewJSON(new(bytes.Buffer)),
 		logs.LevelWarn:  NewJSON(new(bytes.Buffer)),
@@ -26,13 +26,13 @@ func dispatch() logs.Handler {
 	})
 }
 
-func merge() logs.Handler { return Merge(NewJSON(&bytes.Buffer{}), NewText(&bytes.Buffer{}, "")) }
+func merge() logs.Handler { return Merge(NewJSON(&bytes.Buffer{}), NewText(&bytes.Buffer{})) }
 
 func BenchmarkHandler_Prepare(b *testing.B) {
 	//b.Run("NOP", func(b *testing.B) { benchmarkHandler_Prepare(b, NewNop()) })
 	b.Run("JSON", func(b *testing.B) { benchmarkHandler_Prepare(b, NewJSON(&bytes.Buffer{})) })
-	b.Run("Text", func(b *testing.B) { benchmarkHandler_Prepare(b, NewText(&bytes.Buffer{}, "")) })
-	b.Run("Term", func(b *testing.B) { benchmarkHandler_Prepare(b, NewTerm(&bytes.Buffer{}, nil, "")) })
+	b.Run("Text", func(b *testing.B) { benchmarkHandler_Prepare(b, NewText(&bytes.Buffer{})) })
+	b.Run("Term", func(b *testing.B) { benchmarkHandler_Prepare(b, NewTerm(&bytes.Buffer{})) })
 	b.Run("Merge", func(b *testing.B) { benchmarkHandler_Prepare(b, merge()) })
 	b.Run("Dispatch", func(b *testing.B) { benchmarkHandler_Prepare(b, dispatch()) })
 }
@@ -40,8 +40,8 @@ func BenchmarkHandler_Prepare(b *testing.B) {
 func BenchmarkHandler_Handle(b *testing.B) {
 	//b.Run("Nop", func(b *testing.B) { benchHandler_Handle(NewNop(), b) })
 	b.Run("JSON", func(b *testing.B) { benchHandler_Handle(NewJSON(new(bytes.Buffer)), b) })
-	b.Run("Text", func(b *testing.B) { benchHandler_Handle(NewText(new(bytes.Buffer), ""), b) })
-	b.Run("Term", func(b *testing.B) { benchHandler_Handle(NewTerm(new(bytes.Buffer), nil, ""), b) })
+	b.Run("Text", func(b *testing.B) { benchHandler_Handle(NewText(new(bytes.Buffer)), b) })
+	b.Run("Term", func(b *testing.B) { benchHandler_Handle(NewTerm(new(bytes.Buffer)), b) })
 	b.Run("Merge", func(b *testing.B) { benchHandler_Handle(merge(), b) })
 	b.Run("Dispatch", func(b *testing.B) { benchHandler_Handle(dispatch(), b) })
 }

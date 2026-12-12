@@ -21,25 +21,33 @@ type textHandler struct {
 	levels     [logs.LevelFatal + 1][]byte // 预处理的 level 内容
 }
 
+type TextOption func(*textHandler)
+
+// WithTextTimeLayout 自定义时间的显示格式
+func WithTextTimeLayout(layout string) TextOption {
+	return func(h *textHandler) { h.timeLayout = layout }
+}
+
 // NewText 构建将日志以文本格式写入 w 的 [logs.Handler] 实现
-func NewText(w io.Writer, timeLayout string) logs.Handler {
-	if timeLayout == "" {
-		timeLayout = time.RFC3339
+func NewText(w io.Writer, o ...TextOption) logs.Handler {
+	h := &textHandler{
+		w:          writers.Lock(w),
+		timeLayout: time.RFC3339,
+	}
+
+	for _, opt := range o {
+		opt(h)
 	}
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	levels := [logs.LevelFatal + 1][]byte{}
+	h.levels = [logs.LevelFatal + 1][]byte{}
 	for i := range logs.LevelFatal + 1 {
-		levels[i] = slices.Clone(buf.AppendBytes('[').AppendString(i.String()).AppendBytes(']').Bytes())
+		h.levels[i] = slices.Clone(buf.AppendBytes('[').AppendString(i.String()).AppendBytes(']').Bytes())
 		buf.Reset(false)
 	}
 
-	return &textHandler{
-		w:          writers.Lock(w),
-		timeLayout: timeLayout,
-		levels:     levels,
-	}
+	return h
 }
 
 func (h *textHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {

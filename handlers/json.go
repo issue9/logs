@@ -29,46 +29,37 @@ type jsonHandler struct {
 
 type JSONOption func(*jsonHandler)
 
-// WithJSONNames 自定义字段的名称
-//
-// [logs.Record] 的相关字段会指定以下的默认值：
-//   - 日志级别 level
-//   - 日志内容 message
-//   - 触发日志所在的位置 path
-//   - 触发日志的时间 created
-//   - 日志属性 attrs
-//
-// 此方法可以修改这些默认值
-func WithJSONNames(level, msg, created, path, attrs string) JSONOption {
-	quote := func(v string) []byte {
-		name, err := jsontext.AppendQuote(nil, v)
-		if err != nil {
-			panic(err)
-		}
-		return append(name, ':')
+// WithJSONNameLevel 自定义 level 属性名
+func WithJSONNameLevel(level string) JSONOption {
+	return func(h *jsonHandler) { h.levelName = quote(level) }
+}
+
+// WithJSONNameMessage 自定义 message 属性名
+func WithJSONNameMessage(msg string) JSONOption {
+	return func(h *jsonHandler) { h.messageName = quote(msg) }
+}
+
+// WithJSONNameCreated 自定义 created 属性名
+func WithJSONNameCreated(created string) JSONOption {
+	return func(h *jsonHandler) { h.createdName = quote(created) }
+}
+
+// WithJSONNamePath 自定义 path 属性名
+func WithJSONNamePath(path string) JSONOption {
+	return func(h *jsonHandler) { h.pathName = quote(path) }
+}
+
+// WithJSONNameAttrs 自定义 attrs 属性名
+func WithJSONNameAttrs(attrs string) JSONOption {
+	return func(h *jsonHandler) { h.attrsName = quote(attrs) }
+}
+
+func quote(v string) []byte {
+	name, err := jsontext.AppendQuote(nil, v)
+	if err != nil {
+		panic(err)
 	}
-
-	return func(h *jsonHandler) {
-		if level != "" {
-			h.levelName = quote(level)
-		}
-
-		if msg != "" {
-			h.messageName = quote(msg)
-		}
-
-		if created != "" {
-			h.createdName = quote(created)
-		}
-
-		if path != "" {
-			h.pathName = quote(path)
-		}
-
-		if attrs != "" {
-			h.attrsName = quote(attrs)
-		}
-	}
+	return append(name, ':')
 }
 
 // WithJSONTimeFormat 自定义时间的显示格式
@@ -78,7 +69,8 @@ func WithJSONTimeFormat(layout string) JSONOption {
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
 func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
-	opt := &jsonHandler{
+	h := &jsonHandler{
+		w:           writers.Lock(w),
 		levelName:   []byte(`"level":`),
 		messageName: []byte(`"message":`),
 		createdName: []byte(`"created":`),
@@ -87,22 +79,21 @@ func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 		timeLayout:  time.RFC3339,
 	}
 
-	for _, oo := range o {
-		oo(opt)
+	for _, opt := range o {
+		opt(h)
 	}
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	levels := [logs.LevelFatal + 1][]byte{}
+	h.levels = [logs.LevelFatal + 1][]byte{}
 	for i := range logs.LevelFatal + 1 {
-		buf.AppendBytes(opt.levelName...).AppendBytes('"').AppendString(i.String()).AppendString(`",`)
-		levels[i] = slices.Clone(buf.Bytes())
+		buf.AppendBytes(h.levelName...).AppendBytes('"').AppendString(i.String()).AppendString(`",`)
+		h.levels[i] = slices.Clone(buf.Bytes())
 		buf.Reset(false)
 	}
+	h.levelName = nil // 该值在构造函数之后即无用了
 
-	opt.w = writers.Lock(w)
-	opt.levels = levels
-	return opt
+	return h
 }
 
 func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {

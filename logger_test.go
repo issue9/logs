@@ -46,7 +46,7 @@ var (
 func TestLogger_location(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithCreated(true))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelError)
 
@@ -76,7 +76,7 @@ func TestLogger_location(t *testing.T) {
 func TestLogger_Error(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	// Record.Error
@@ -95,7 +95,7 @@ func TestLogger_Error(t *testing.T) {
 func TestLogger_New(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""), logs.WithLocation(true), logs.WithAttrs(map[string]any{"a1": "v1"}))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithAttrs(map[string]any{"a1": "v1"}))
 	a.NotNil(l)
 
 	err := l.ERROR().New(map[string]any{"k1": "v1"})
@@ -140,7 +140,7 @@ func TestLogger_New(t *testing.T) {
 func TestLogger_String(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf, ""))
+	l := logs.New(handlers.NewText(buf))
 	a.NotNil(l)
 
 	// Record.String
@@ -159,7 +159,7 @@ func TestLogger_String(t *testing.T) {
 func TestLogger_LogLogger(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	w := handlers.NewText(buf, "")
+	w := handlers.NewText(buf)
 	l := logs.New(w, logs.WithCreated(true), logs.WithLocation(true))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelInfo, logs.LevelError)

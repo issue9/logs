@@ -21,7 +21,7 @@ func TestTextHandler(t *testing.T) {
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewText(buf, layout), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewText(buf, WithTextTimeLayout(layout)), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -31,7 +31,7 @@ func TestTextHandler(t *testing.T) {
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
 	b3 := new(bytes.Buffer)
-	l = logs.New(NewText(io.MultiWriter(b1, b2, b3), layout), logs.WithCreated(true), logs.WithLocation(true))
+	l = logs.New(NewText(io.MultiWriter(b1, b2, b3), WithTextTimeLayout(layout)), logs.WithCreated(true), logs.WithLocation(true))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))

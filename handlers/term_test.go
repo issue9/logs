@@ -19,10 +19,8 @@ func TestTermHandler(t *testing.T) {
 	layout := time.TimeOnly
 	now := time.Now()
 
-	a.PanicString(func() { NewTerm(nil, nil, layout) }, "参数 w 不能为空")
-
 	buf := new(bytes.Buffer)
-	l := logs.New(NewTerm(buf, nil, layout), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewTerm(buf, WithTermTimeLayout(layout)), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))

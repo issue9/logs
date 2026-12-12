@@ -23,7 +23,7 @@ func TestJSONHandler(t *testing.T) {
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewJSON(buf, WithJSONNames("l", "ms\"g", "", "", ""), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewJSON(buf, WithJSONNameLevel("l"), WithJSONNameMessage("ms\"g"), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject(`m"1`))

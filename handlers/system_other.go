@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-//go:build !js && !linux && !plan9 && !windows
+//go:build !js && !linux && !plan9 && !windows && !(unix && !darwin)
 
 package handlers
 

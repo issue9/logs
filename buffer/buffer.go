@@ -132,11 +132,11 @@ func (w *Buffer) Modify(f func([]byte) []byte) *Buffer {
 	return w
 }
 
-func (w *Buffer) Print(v ...any) { w.data = fmt.Append(w.data, v...) }
+func (w *Buffer) Print(v ...any) { w.Append(v...) }
 
-func (w *Buffer) Printf(f string, v ...any) { w.data = fmt.Appendf(w.data, f, v...) }
+func (w *Buffer) Printf(f string, v ...any) { w.Appendf(f, v...) }
 
-func (w *Buffer) Println(v ...any) { w.data = fmt.Appendln(w.data, v...) }
+func (w *Buffer) Println(v ...any) { w.Appendln(v...) }
 
 func (w *Buffer) Detail() bool { return w.detail }
 

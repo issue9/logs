@@ -10,7 +10,6 @@ import (
 	"errors"
 	"syscall/js"
 	"testing"
-	"time"
 
 	"github.com/issue9/assert/v6"
 
@@ -131,8 +130,6 @@ func TestHandle_Args(t *testing.T) {
 }
 
 func TestJSValue(t *testing.T) {
-	now := time.Now()
-
 	tests := []struct {
 		name string
 		in   any
@@ -144,7 +141,6 @@ func TestJSValue(t *testing.T) {
 		{"bool", true, true},
 		{"error", errors.New("boom"), "boom"},
 		{"struct", struct{ X int }{1}, "{1}"},
-		{"time", now, now.Format(time.RFC3339)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

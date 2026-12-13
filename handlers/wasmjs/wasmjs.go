@@ -54,7 +54,7 @@ func (h jsHandler) Handle(e *logs.Record, _ []byte, rawAttrs []logs.Attr) error 
 	var vals = make([]any, 0, 4)          // 传递给 call 方法的参数列表
 
 	if e.Options().Created() {
-		vals = append(vals, js.Global().Get("Date").New(e.Created.UnixMilli()))
+		vals = append(vals, date(e.Created))
 	}
 
 	if e.Options().Location() {
@@ -97,10 +97,12 @@ func jsValue(v any) any {
 	case error:
 		return val.Error()
 	case time.Time:
-		return val.Format(time.RFC3339)
+		return date(val)
 	case *time.Time:
-		return (*val).Format(time.RFC3339)
+		return date(*val)
 	default:
 		return fmt.Sprint(val)
 	}
 }
+
+func date(t time.Time) js.Value { return js.Global().Get("Date").New(t.UnixMilli()) }

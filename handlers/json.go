@@ -77,7 +77,8 @@ func WithJSONTimeFormat(layout string) JSONOption {
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
 //
-// NOTE: 支持 [JSONAppender] 作为序列化接口。
+// 对于自定义类型，默认会使用 [json.Marshal] 进行编码，如果怕有性能问题，
+// 可为自定义类型实现 [JSONAppender] 用以加强性能。
 func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 	h := &jsonHandler{
 		w:           writers.Lock(w),
@@ -212,9 +213,9 @@ func (h *jsonHandler) appendValue(dest []byte, val any) []byte {
 	case uint8:
 		dest = strconv.AppendUint(dest, uint64(v), 10)
 	case float32:
-		dest = strconv.AppendFloat(dest, float64(v), 'f', -1, 32)
+		dest = jsontext.AppendFloat(dest, float64(v), 32)
 	case float64:
-		dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
+		dest = jsontext.AppendFloat(dest, float64(v), 64)
 	case time.Time:
 		dest = append(dest, '"')
 		dest = v.AppendFormat(dest, h.timeLayout)

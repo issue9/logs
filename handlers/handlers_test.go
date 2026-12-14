@@ -5,7 +5,7 @@
 package handlers
 
 import (
-	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"time"
 
@@ -18,14 +18,18 @@ type (
 	marshalErrObject string
 )
 
-var _ logs.TextAppender = marshalObject("")
+var (
+	_ logs.TextAppender = marshalObject("")
+	_ JSONAppender      = marshalObject("")
+)
 
 func (o marshalObject) AppendText(dest []byte, _ func([]byte, any) []byte) []byte {
 	return append(dest, string(o)...)
 }
 
-func (o marshalObject) MarshalJSON() ([]byte, error) {
-	return json.Marshal(string(o))
+func (o marshalObject) AppendJSON(dest []byte, _ func([]byte, any) []byte) []byte {
+	dest, _ = jsontext.AppendQuote(dest, string(o))
+	return dest
 }
 
 func (o marshalErrObject) MarshalJSON() ([]byte, error) {

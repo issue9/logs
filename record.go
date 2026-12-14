@@ -102,6 +102,10 @@ func (e *Record) initLocationCreated(depth int) {
 //
 // 一旦内容输出，当前对象即被回收，再次调用当前方法是无效的。
 func (e *Record) With(name string, val any) *Record {
+	if !e.isEnable() {
+		return e
+	}
+
 	switch v := val.(type) {
 	case localeutil.Stringer:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.Options().printer)})

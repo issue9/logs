@@ -17,7 +17,7 @@ import (
 	"github.com/issue9/logs/v8/writers"
 )
 
-// JSONAppender JSON 自定义 JSON 序列化需要实现的接口
+// JSONAppender 自定义 JSON 序列化需要实现的接口
 type JSONAppender interface {
 	// AppendJSON 将当前对象的内容序列化写入 dest 并返回
 	//

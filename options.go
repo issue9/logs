@@ -35,7 +35,7 @@ type Options struct {
 	slog       bool
 	printer    *localeutil.Printer
 	rawAttrs   map[string]any
-	errhandler ErrorHandler
+	errHandler ErrorHandler
 	handler    Handler
 }
 
@@ -51,8 +51,8 @@ func buildOptions(h Handler, o ...Option) *Options {
 		ret.levels.Store(levels2Uint32(AllLevels()))
 	}
 
-	if ret.errhandler == nil {
-		ret.errhandler = func(err any) { fmt.Fprint(os.Stderr, err) }
+	if ret.errHandler == nil {
+		ret.errHandler = func(err any) { fmt.Fprint(os.Stderr, err) }
 	}
 
 	return ret
@@ -62,7 +62,7 @@ func buildOptions(h Handler, o ...Option) *Options {
 //
 // 当 [Handler.Handle] 方法返回错误时，会调用此方法作最后的补救措施。
 // 如果未指定此方法，则会将错误信息输出到 [os.Stderr] 作为默认的处理方式。
-func WithErrorHandler(eh ErrorHandler) Option { return func(o *Options) { o.errhandler = eh } }
+func WithErrorHandler(eh ErrorHandler) Option { return func(o *Options) { o.errHandler = eh } }
 
 // WithStd 是否接管标准库中 log 和 log/slog 中的全局输出函数
 func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }

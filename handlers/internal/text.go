@@ -12,6 +12,13 @@ import (
 	"github.com/issue9/logs/v8"
 )
 
+type TextAppender interface {
+	// AppendText 将当前对象的内容序列化写入 dest 并返回
+	//
+	// appendVal 用于处理内部的类型转换
+	AppendText(dest []byte, appendVal func([]byte, any) []byte) []byte
+}
+
 // AppendAttrsAsText 以 key=value 的形式将 attrs 追加到 b 中
 func AppendAttrsAsText(bs []byte, attrs []logs.Attr, timeLayout string) []byte {
 	for _, p := range attrs {
@@ -55,7 +62,7 @@ func appendText(bs []byte, val any, timeLayout string) []byte {
 		bs = v.AppendFormat(bs, timeLayout)
 	case *time.Time:
 		bs = v.AppendFormat(bs, timeLayout)
-	case logs.TextAppender:
+	case TextAppender:
 		bs = v.AppendText(bs, func(b []byte, a any) []byte { return appendText(b, a, timeLayout) })
 	default:
 		bs = fmt.Append(bs, val)

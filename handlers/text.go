@@ -15,6 +15,9 @@ import (
 	"github.com/issue9/logs/v8/writers"
 )
 
+// TextAppender 自定义文本序列化需要实现的接口
+type TextAppender = internal.TextAppender
+
 type textHandler struct {
 	w          io.Writer                   // 由 writers.Lock 包装，保证并发写入不交错；派生对象共享同一个 w。
 	timeLayout string                      // 时间显示格式

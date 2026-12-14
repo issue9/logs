@@ -202,7 +202,7 @@ func (e *Record) DepthBuffer(depth int, f buffer.BufferFunc) {
 
 func (e *Record) output() {
 	if err := e.logger.logs.Handler().Handle(e, e.logger.prepareAttrs, e.logger.attrs); err != nil {
-		e.logger.Options().errhandler(err)
+		e.logger.Options().errHandler(err)
 	}
 	e.free()
 }

@@ -19,8 +19,8 @@ type (
 )
 
 var (
-	_ logs.TextAppender = marshalObject("")
-	_ JSONAppender      = marshalObject("")
+	_ TextAppender = marshalObject("")
+	_ JSONAppender = marshalObject("")
 )
 
 func (o marshalObject) AppendText(dest []byte, _ func([]byte, any) []byte) []byte {

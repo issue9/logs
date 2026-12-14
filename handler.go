@@ -22,8 +22,3 @@ type Handler interface {
 	// Prepare 对 attrs 进行预处理存入 dest 并返回
 	Prepare(dest []byte, attrs []Attr) []byte
 }
-
-// TextAppender 自定义编码
-type TextAppender interface {
-	AppendText(dest []byte, appendVal func([]byte, any) []byte) []byte
-}

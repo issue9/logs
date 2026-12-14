@@ -18,7 +18,7 @@ func TestBuildOptions(t *testing.T) {
 		o := buildOptions(nil)
 		a.NotNil(o).
 			NotZero(o.levels.Load()).
-			NotNil(o.errhandler).
+			NotNil(o.errHandler).
 			False(o.Detail())
 	})
 

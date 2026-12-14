@@ -18,40 +18,47 @@ func AppendAttrsAsText(bs []byte, attrs []logs.Attr, timeLayout string) []byte {
 		bs = append(bs, ' ')
 		bs = append(bs, p.K...)
 		bs = append(bs, '=')
-		switch v := p.V.(type) {
-		case string:
-			bs = append(bs, v...)
-		case int:
-			bs = strconv.AppendInt(bs, int64(v), 10)
-		case int64:
-			bs = strconv.AppendInt(bs, v, 10)
-		case int32:
-			bs = strconv.AppendInt(bs, int64(v), 10)
-		case int16:
-			bs = strconv.AppendInt(bs, int64(v), 10)
-		case int8:
-			bs = strconv.AppendInt(bs, int64(v), 10)
-		case uint:
-			bs = strconv.AppendUint(bs, uint64(v), 10)
-		case uint64:
-			bs = strconv.AppendUint(bs, v, 10)
-		case uint32:
-			bs = strconv.AppendUint(bs, uint64(v), 10)
-		case uint16:
-			bs = strconv.AppendUint(bs, uint64(v), 10)
-		case uint8:
-			bs = strconv.AppendUint(bs, uint64(v), 10)
-		case float32:
-			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 32)
-		case float64:
-			bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 64)
-		case time.Time:
-			bs = v.AppendFormat(bs, timeLayout)
-		case *time.Time:
-			bs = v.AppendFormat(bs, timeLayout)
-		default:
-			bs = fmt.Append(bs, p.V)
-		}
+		bs = appendText(bs, p.V, timeLayout)
+	}
+	return bs
+}
+
+func appendText(bs []byte, val any, timeLayout string) []byte {
+	switch v := val.(type) {
+	case string:
+		bs = append(bs, v...)
+	case int:
+		bs = strconv.AppendInt(bs, int64(v), 10)
+	case int64:
+		bs = strconv.AppendInt(bs, v, 10)
+	case int32:
+		bs = strconv.AppendInt(bs, int64(v), 10)
+	case int16:
+		bs = strconv.AppendInt(bs, int64(v), 10)
+	case int8:
+		bs = strconv.AppendInt(bs, int64(v), 10)
+	case uint:
+		bs = strconv.AppendUint(bs, uint64(v), 10)
+	case uint64:
+		bs = strconv.AppendUint(bs, v, 10)
+	case uint32:
+		bs = strconv.AppendUint(bs, uint64(v), 10)
+	case uint16:
+		bs = strconv.AppendUint(bs, uint64(v), 10)
+	case uint8:
+		bs = strconv.AppendUint(bs, uint64(v), 10)
+	case float32:
+		bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 32)
+	case float64:
+		bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 64)
+	case time.Time:
+		bs = v.AppendFormat(bs, timeLayout)
+	case *time.Time:
+		bs = v.AppendFormat(bs, timeLayout)
+	case logs.TextAppender:
+		bs = v.AppendText(bs, func(b []byte, a any) []byte { return appendText(b, a, timeLayout) })
+	default:
+		bs = fmt.Append(bs, val)
 	}
 	return bs
 }

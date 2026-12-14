@@ -36,13 +36,6 @@ type Logs struct {
 	freeState freeState
 }
 
-// AttrMarshaler 定义了序列化日志属性的方法
-//
-// 属性值中如果实现了该接口，在序列化时会调用。
-type AttrMarshaler interface {
-	MarshalAttr() string
-}
-
 func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 	pairs := make([]Attr, 0, len(attrs))
 	keys := slices.Collect(maps.Keys(attrs))
@@ -50,11 +43,7 @@ func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 
 	if p == nil {
 		for _, k := range keys {
-			v := attrs[k]
-			if vv, ok := v.(AttrMarshaler); ok {
-				v = vv.MarshalAttr()
-			}
-			pairs = append(pairs, Attr{K: k, V: v})
+			pairs = append(pairs, Attr{K: k, V: attrs[k]})
 		}
 	} else {
 		for _, k := range keys {
@@ -62,8 +51,6 @@ func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 			switch vv := v.(type) {
 			case localeutil.Stringer:
 				v = vv.LocaleString(p)
-			case AttrMarshaler:
-				v = vv.MarshalAttr()
 			}
 			pairs = append(pairs, Attr{K: k, V: v})
 		}

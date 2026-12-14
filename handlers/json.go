@@ -17,6 +17,14 @@ import (
 	"github.com/issue9/logs/v8/writers"
 )
 
+// JSONAppender JSON 自定义 JSON 序列化需要实现的接口
+type JSONAppender interface {
+	// AppendJSON 将当前对象的内容序列化写入 dest 并返回
+	//
+	// appendVal 用于处理内部的类型转换
+	AppendJSON(dest []byte, appendVal func([]byte, any) []byte) []byte
+}
+
 type jsonHandler struct {
 	textHandler
 
@@ -68,6 +76,8 @@ func WithJSONTimeFormat(layout string) JSONOption {
 }
 
 // NewJSON 构建将日志以 JSON 格式写入 w 的 [logs.Handler] 实现
+//
+// NOTE: 支持 [JSONAppender] 作为序列化接口。
 func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 	h := &jsonHandler{
 		w:           writers.Lock(w),
@@ -163,52 +173,64 @@ func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
 		dest, _ = jsontext.AppendQuote(dest, p.K)
 		dest = append(dest, ':')
 
-		switch v := p.V.(type) {
-		case string:
-			dest, _ = jsontext.AppendQuote(dest, v)
-		case error:
-			dest, _ = jsontext.AppendQuote(dest, v.Error())
-		case int:
-			dest = strconv.AppendInt(dest, int64(v), 10)
-		case int64:
-			dest = strconv.AppendInt(dest, v, 10)
-		case int32:
-			dest = strconv.AppendInt(dest, int64(v), 10)
-		case int16:
-			dest = strconv.AppendInt(dest, int64(v), 10)
-		case int8:
-			dest = strconv.AppendInt(dest, int64(v), 10)
-		case uint:
-			dest = strconv.AppendUint(dest, uint64(v), 10)
-		case uint64:
-			dest = strconv.AppendUint(dest, v, 10)
-		case uint32:
-			dest = strconv.AppendUint(dest, uint64(v), 10)
-		case uint16:
-			dest = strconv.AppendUint(dest, uint64(v), 10)
-		case uint8:
-			dest = strconv.AppendUint(dest, uint64(v), 10)
-		case float32:
-			dest = strconv.AppendFloat(dest, float64(v), 'f', -1, 32)
-		case float64:
-			dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
-		case time.Time:
-			dest = append(dest, '"')
-			dest = v.AppendFormat(dest, h.timeLayout)
-			dest = append(dest, '"')
-		case *time.Time:
-			dest = append(dest, '"')
-			dest = v.AppendFormat(dest, h.timeLayout)
-			dest = append(dest, '"')
-		default:
-			val, err := json.Marshal(p.V)
-			if err != nil {
-				val = []byte(`"Err(` + err.Error() + `)"`)
-			}
-			dest = append(dest, val...)
-		}
+		dest = h.appendValue(dest, p.V)
 
 		dest = append(dest, '}')
+	}
+
+	return dest
+}
+
+func (h *jsonHandler) appendValue(dest []byte, val any) []byte {
+	if val == nil {
+		return append(dest, []byte("null")...)
+	}
+
+	switch v := val.(type) {
+	case string:
+		dest, _ = jsontext.AppendQuote(dest, v)
+	case error:
+		dest, _ = jsontext.AppendQuote(dest, v.Error())
+	case int:
+		dest = strconv.AppendInt(dest, int64(v), 10)
+	case int64:
+		dest = strconv.AppendInt(dest, v, 10)
+	case int32:
+		dest = strconv.AppendInt(dest, int64(v), 10)
+	case int16:
+		dest = strconv.AppendInt(dest, int64(v), 10)
+	case int8:
+		dest = strconv.AppendInt(dest, int64(v), 10)
+	case uint:
+		dest = strconv.AppendUint(dest, uint64(v), 10)
+	case uint64:
+		dest = strconv.AppendUint(dest, v, 10)
+	case uint32:
+		dest = strconv.AppendUint(dest, uint64(v), 10)
+	case uint16:
+		dest = strconv.AppendUint(dest, uint64(v), 10)
+	case uint8:
+		dest = strconv.AppendUint(dest, uint64(v), 10)
+	case float32:
+		dest = strconv.AppendFloat(dest, float64(v), 'f', -1, 32)
+	case float64:
+		dest = strconv.AppendFloat(dest, v, 'f', -1, 64)
+	case time.Time:
+		dest = append(dest, '"')
+		dest = v.AppendFormat(dest, h.timeLayout)
+		dest = append(dest, '"')
+	case *time.Time:
+		dest = append(dest, '"')
+		dest = v.AppendFormat(dest, h.timeLayout)
+		dest = append(dest, '"')
+	case JSONAppender:
+		dest = v.AppendJSON(dest, h.appendValue)
+	default:
+		val, err := json.Marshal(v)
+		if err != nil {
+			val = []byte(`"Err(` + err.Error() + `)"`)
+		}
+		dest = append(dest, val...)
 	}
 
 	return dest

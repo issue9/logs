@@ -145,7 +145,7 @@ func (w *Buffer) Bytes() []byte { return w.data }
 func (w *Buffer) Len() int { return len(w.data) }
 
 func (w *Buffer) Free() {
-	const buffersPoolMaxSize = 1 << 10
+	const buffersPoolMaxSize = 1 << 16
 	if !w.isFree && cap(w.data) < buffersPoolMaxSize {
 		w.isFree = true
 		buffersPool.Put(w)

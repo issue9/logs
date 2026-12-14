@@ -6,7 +6,6 @@ package logs_test
 
 import (
 	"bytes"
-	"encoding/json/v2"
 	"errors"
 	"os"
 	"testing"
@@ -16,23 +15,6 @@ import (
 	"github.com/issue9/logs/v8"
 	"github.com/issue9/logs/v8/handlers"
 )
-
-type (
-	marshalObject    string
-	marshalErrObject string
-)
-
-var _ logs.AttrMarshaler = marshalObject("")
-
-func (o marshalObject) MarshalAttr() string { return string(o) }
-
-func (o marshalObject) MarshalJSON() ([]byte, error) {
-	return json.Marshal(string(o))
-}
-
-func (o marshalErrObject) MarshalJSON() ([]byte, error) {
-	return nil, errors.New("marshal json error")
-}
 
 func TestLogs(t *testing.T) {
 	a := assert.New(t, false)
@@ -47,12 +29,12 @@ func TestLogs(t *testing.T) {
 		p("p1")
 		val := w.String()
 		a.Contains(val, "p1").
-			Contains(val, "logs_test.go:47") // 行数是否正确
+			Contains(val, "logs_test.go:29") // 行数是否正确
 
 		pf("p2")
 		val = w.String()
 		a.Contains(val, "p2").
-			Contains(val, "logs_test.go:52") // 行数是否正确
+			Contains(val, "logs_test.go:34") // 行数是否正确
 	}
 
 	testLogger(a, l.INFO().Print, l.INFO().Printf, buf)
@@ -120,7 +102,7 @@ func TestLogs_AppendAttrs(t *testing.T) {
 	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1\n")
 
 	buf.Reset()
-	al.AppendAttrs(map[string]any{"a2": marshalObject("a2")})
+	al.AppendAttrs(map[string]any{"a2": "a2"})
 	al.TRACE().String("abc")
 	a.Equal(buf.String(), "[TRAC] abc a1=1 b1=1 a2=a2\n")
 }

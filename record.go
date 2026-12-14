@@ -44,7 +44,7 @@ type (
 
 		// Attrs 由 [Record.With] 添加额外的数据
 		//
-		// Attr.V 已经被转换过，不可能为 [AttrMarshaler] 或 [localeutil.Stringer] 类型。
+		// Attr.V 已经被转换过，不可能为 [localeutil.Stringer] 类型。
 		Attrs []Attr
 
 		logger *Logger
@@ -105,8 +105,6 @@ func (e *Record) With(name string, val any) *Record {
 	switch v := val.(type) {
 	case localeutil.Stringer:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v.LocaleString(e.Options().printer)})
-	case AttrMarshaler:
-		e.Attrs = append(e.Attrs, Attr{K: name, V: v.MarshalAttr()})
 	default:
 		e.Attrs = append(e.Attrs, Attr{K: name, V: v})
 	}

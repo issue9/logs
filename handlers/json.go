@@ -22,7 +22,7 @@ type JSONAppender interface {
 	// AppendJSON 将当前对象的内容序列化写入 dest 并返回
 	//
 	// appendVal 用于处理内部的类型转换
-	AppendJSON(dest []byte, appendVal func([]byte, any) []byte) []byte
+	AppendJSON(dest []byte, appendVal func([]byte, any) ([]byte, error)) ([]byte, error)
 }
 
 type jsonHandler struct {
@@ -118,11 +118,17 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 	b.AppendBytes(h.messageName...)
 
 	tmp := buffer.New(b.Detail())
+	defer tmp.Free()
+	var err error
+
 	e.AppendMessage(tmp)
 	b.Modify(func(data []byte) []byte {
-		data, _ = jsontext.AppendQuote(data, tmp.Bytes())
+		data, err = jsontext.AppendQuote(data, tmp.Bytes())
 		return data
 	})
+	if err != nil {
+		return err
+	}
 
 	if e.Options().Created() {
 		b.AppendBytes(',').AppendBytes(h.createdName...).AppendBytes('"').AppendTime(e.Created, h.timeLayout).AppendBytes('"')
@@ -133,13 +139,15 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 
 		tmp.Reset(b.Detail())
 		tmp.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
+
 		b.Modify(func(data []byte) []byte {
-			data, _ = jsontext.AppendQuote(data, tmp.Bytes())
+			data, err = jsontext.AppendQuote(data, tmp.Bytes())
 			return data
 		})
+		if err != nil {
+			return err
+		}
 	}
-
-	tmp.Free()
 
 	if len(e.Attrs) > 0 || len(attrs) > 0 {
 		b.AppendBytes(',').AppendBytes(h.attrsName...).AppendBytes('[')
@@ -150,48 +158,62 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 			b.AppendBytes(',')
 		}
 
-		b.Modify(func(b []byte) []byte { return h.buildAttrs(b, e.Attrs) })
+		b.Modify(func(b []byte) []byte {
+			b, err = h.buildAttrs(b, e.Attrs)
+			return b
+		})
+		if err != nil {
+			return err
+		}
 
 		b.AppendBytes(']')
 	}
 
 	b.AppendString("}\n") // 添加一个换行符，符合 [Handler.Handle] 的要求
 
-	_, err := h.w.Write(b.Bytes())
+	_, err = h.w.Write(b.Bytes())
 	return err
 }
 
-func (h *jsonHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+func (h *jsonHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
 	return h.buildAttrs(dest, attrs)
 }
 
-func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) []byte {
+func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) (bs []byte, err error) {
 	for i, p := range attrs {
 		if i > 0 {
 			dest = append(dest, ',')
 		}
 		dest = append(dest, '{')
-		dest, _ = jsontext.AppendQuote(dest, p.K)
+		if dest, err = jsontext.AppendQuote(dest, p.K); err != nil {
+			return dest, err
+		}
 		dest = append(dest, ':')
 
-		dest = h.appendValue(dest, p.V)
+		if dest, err = h.appendValue(dest, p.V); err != nil {
+			return dest, err
+		}
 
 		dest = append(dest, '}')
 	}
 
-	return dest
+	return dest, nil
 }
 
-func (h *jsonHandler) appendValue(dest []byte, val any) []byte {
+func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 	if val == nil {
-		return append(dest, []byte("null")...)
+		return append(dest, []byte("null")...), nil
 	}
 
 	switch v := val.(type) {
 	case string:
-		dest, _ = jsontext.AppendQuote(dest, v)
+		if dest, err = jsontext.AppendQuote(dest, v); err != nil {
+			return dest, err
+		}
 	case error:
-		dest, _ = jsontext.AppendQuote(dest, v.Error())
+		if dest, err = jsontext.AppendQuote(dest, v.Error()); err != nil {
+			return dest, err
+		}
 	case int:
 		dest = strconv.AppendInt(dest, int64(v), 10)
 	case int64:
@@ -225,14 +247,16 @@ func (h *jsonHandler) appendValue(dest []byte, val any) []byte {
 		dest = v.AppendFormat(dest, h.timeLayout)
 		dest = append(dest, '"')
 	case JSONAppender:
-		dest = v.AppendJSON(dest, h.appendValue)
+		if dest, err = v.AppendJSON(dest, h.appendValue); err != nil {
+			return dest, err
+		}
 	default:
 		val, err := json.Marshal(v)
 		if err != nil {
-			val = []byte(`"Err(` + err.Error() + `)"`)
+			return dest, err
 		}
 		dest = append(dest, val...)
 	}
 
-	return dest
+	return dest, nil
 }

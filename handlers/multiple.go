@@ -54,20 +54,32 @@ func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 	}
 }
 
-func (h *mergeHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+func (h *mergeHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
+	errs := make([]error, 0, len(h.handlers))
+
 	for index, hand := range h.handlers {
 		h.indexes[index] = len(dest)
-		dest = hand.Prepare(dest, attrs)
+		var err error
+		if dest, err = hand.Prepare(dest, attrs); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return dest
+
+	return dest, errors.Join(errs...)
 }
 
-func (h *dispatchHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+func (h *dispatchHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
+	errs := make([]error, 0, len(h.handlers))
+
 	for index, hand := range h.handlers {
 		h.indexes[index] = len(dest)
-		dest = hand.Prepare(dest, attrs)
+		var err error
+		if dest, err = hand.Prepare(dest, attrs); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	return dest
+
+	return dest, errors.Join(errs...)
 }
 
 func (h *mergeHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {

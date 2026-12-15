@@ -79,8 +79,8 @@ func (h *eventlogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Att
 	return h.getLogFunc(e.Level())(h.eid, string(buf.Bytes()))
 }
 
-func (h *eventlogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout)
+func (h *eventlogHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
+	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout), nil
 }
 
 func (h *eventlogHandler) getLogFunc(lv logs.Level) logFunc {

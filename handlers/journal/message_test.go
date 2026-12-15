@@ -67,7 +67,8 @@ func TestBuildMessage(t *testing.T) {
 
 			buf := buffer.New(false)
 			defer buf.Free()
-			dest := handler.Prepare(nil, tt.handlerAttr)
+			dest, err := handler.Prepare(nil, tt.handlerAttr)
+			a.NotError(err).NotNil(dest)
 			handler.buildMessage(buf, record, dest)
 
 			a.Equal(string(buf.Bytes()), string(tt.want))

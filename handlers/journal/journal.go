@@ -56,6 +56,6 @@ func (h *journalHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) err
 	return h.conn.Write(buf.Bytes())
 }
 
-func (h *journalHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return h.buildAttrs(dest, attrs)
+func (h *journalHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
+	return h.buildAttrs(dest, attrs), nil
 }

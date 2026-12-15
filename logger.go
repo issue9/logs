@@ -41,7 +41,12 @@ func (l *Logger) AppendAttrs(attrs map[string]any) {
 func (l *Logger) appendAttrs(attrs []Attr) {
 	l.attrs = append(l.attrs, attrs...)
 	l.prepareAttrs = l.prepareAttrs[:0]
-	l.prepareAttrs = l.logs.Handler().Prepare(l.prepareAttrs, l.attrs)
+
+	var err error
+	l.prepareAttrs, err = l.logs.Handler().Prepare(l.prepareAttrs, l.attrs)
+	if err != nil {
+		l.Options().errHandler(err)
+	}
 }
 
 // Error 将一条错误信息作为一条日志输出
@@ -176,7 +181,13 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ret.level = l.level
 	ret.attrs = append(ret.attrs, l.attrs...)
 	ret.attrs = append(ret.attrs, attrs...)
-	ret.prepareAttrs = ret.logs.Handler().Prepare(ret.prepareAttrs, ret.attrs)
+
+	var err error
+	ret.prepareAttrs, err = ret.logs.Handler().Prepare(ret.prepareAttrs, ret.attrs)
+	if err != nil {
+		l.Options().errHandler(err)
+	}
+
 	return ret
 }
 

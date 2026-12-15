@@ -20,5 +20,7 @@ type Handler interface {
 	Handle(r *Record, attrs []byte, rawAttrs []Attr) error
 
 	// Prepare 对 attrs 进行预处理存入 dest 并返回
-	Prepare(dest []byte, attrs []Attr) []byte
+	//
+	// 如果返回了错误信息，那么应该同时原样返回 dest 而不是 nil。
+	Prepare(dest []byte, attrs []Attr) ([]byte, error)
 }

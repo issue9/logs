@@ -56,33 +56,36 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 		a := a.New(b)
 		b.ReportAllocs()
 		var dest []byte
+		var err error
 		for b.Loop() {
-			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}})
+			dest, err = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}})
 			dest = dest[:0]
 		}
-		a.NotNil(dest)
+		a.NotError(err).NotNil(dest)
 	})
 
 	b.Run("attrs=3", func(b *testing.B) {
 		a := a.New(b)
 		b.ReportAllocs()
 		var dest []byte
+		var err error
 		for b.Loop() {
-			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}})
+			dest, err = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}})
 			dest = dest[:0]
 		}
-		a.NotNil(dest)
+		a.NotError(err).NotNil(dest)
 	})
 
 	b.Run("attrs=5", func(b *testing.B) {
 		a := a.New(b)
 		b.ReportAllocs()
 		var dest []byte
+		var err error
 		for b.Loop() {
-			dest = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}, {K: "K4", V: 4}, {K: "k5", V: 5}})
+			dest, err = h.Prepare(dest, []logs.Attr{{K: "k1", V: 1}, {K: "k2", V: 2}, {K: "K3", V: now}, {K: "K4", V: 4}, {K: "k5", V: 5}})
 			dest = dest[:0]
 		}
-		a.NotNil(dest)
+		a.NotError(err).NotNil(dest)
 	})
 }
 

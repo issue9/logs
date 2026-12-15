@@ -88,6 +88,6 @@ func (h *textHandler) handle(e *logs.Record, attrs []byte) error {
 	return err
 }
 
-func (h *textHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
-	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout)
+func (h *textHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
+	return internal.AppendAttrsAsText(dest, attrs, h.timeLayout), nil
 }

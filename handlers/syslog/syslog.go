@@ -40,9 +40,9 @@ func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr)
 	return h.conn.Write(buf.Bytes())
 }
 
-func (h *syslogHandler) Prepare(dest []byte, attrs []logs.Attr) []byte {
+func (h *syslogHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
 	for _, attr := range attrs {
 		dest = appendSDKV(dest, attr)
 	}
-	return dest
+	return dest, nil
 }

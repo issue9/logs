@@ -28,7 +28,7 @@ type jsHandler struct{}
 // 仅是简单地将日志转换到浏览器的 console 实例中。
 func New() logs.Handler { return jsHandler{} }
 
-func (h jsHandler) Prepare(bs []byte, attrs []logs.Attr) []byte { return nil }
+func (h jsHandler) Prepare(bs []byte, attrs []logs.Attr) ([]byte, error) { return bs, nil }
 
 func getFuncNameByLevel(lv logs.Level) string {
 	switch lv {

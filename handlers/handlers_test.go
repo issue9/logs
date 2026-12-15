@@ -27,9 +27,8 @@ func (o marshalObject) AppendText(dest []byte, _ func([]byte, any) []byte) []byt
 	return append(dest, string(o)...)
 }
 
-func (o marshalObject) AppendJSON(dest []byte, _ func([]byte, any) []byte) []byte {
-	dest, _ = jsontext.AppendQuote(dest, string(o))
-	return dest
+func (o marshalObject) AppendJSON(dest []byte, _ func([]byte, any) ([]byte, error)) ([]byte, error) {
+	return jsontext.AppendQuote(dest, string(o))
 }
 
 func (o marshalErrObject) MarshalJSON() ([]byte, error) {

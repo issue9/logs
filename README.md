@@ -8,14 +8,29 @@ logs
 高性能日志库
 
 ```text
-goos: darwin
+goos: linux
 goarch: amd64
-pkg: github.com/imkira/go-loggers-bench
+pkg: github.com/issue9/logs/logsbenchmarks
 cpu: Intel(R) Core(TM) i5-5257U CPU @ 2.70GHz
-BenchmarkLogsTextPositive-4   	100000000	       320.9 ns/op	      40 B/op	       2 allocs/op
-BenchmarkLogsTextNegative-4   	1000000000	         9.407 ns/op	       0 B/op	       0 allocs/op
-BenchmarkLogsJSONNegative-4   	1000000000	        11.42 ns/op	       0 B/op	       0 allocs/op
-BenchmarkLogsJSONPositive-4   	65887180	       578.6 ns/op	      40 B/op	       2 allocs/op
+BenchmarkDisabledWithoutFields/logs-4   	594994335	         2.818 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledWithoutFields/Zap-4    	322773378	         3.771 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledWithoutFields/rs/zerolog-4         	514937144	         2.264 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledAccumulatedContext/logs-4          	523656818	         2.122 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledAccumulatedContext/Zap-4           	311512911	         4.561 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledAccumulatedContext/rs/zerolog-4    	458435430	         2.487 ns/op	       0 B/op	       0 allocs/op
+BenchmarkDisabledAddingFields/logs-4                	 1730593	       613.2 ns/op	     752 B/op	       9 allocs/op
+BenchmarkDisabledAddingFields/Zap-4                 	 2953112	       405.8 ns/op
+BenchmarkDisabledAddingFields/rs/zerolog-4          	31352678	        36.65 ns/op	      24 B/op	       1 allocs/op
+BenchmarkWithoutFields/logs-4                       	 7162164	       193.8 ns/op	      24 B/op	       1 allocs/op
+BenchmarkWithoutFields/Zap-4                        	 5200861	       230.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkWithoutFields/rs/zerolog-4                 	 8026132	       156.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAccumulatedContext/logs-4                  	 6569690	       192.7 ns/op	      24 B/op	       1 allocs/op
+BenchmarkAccumulatedContext/Zap-4                   	 5033049	       244.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAccumulatedContext/rs/zerolog-4            	 7516138	       172.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAddingFields/logs-4                        	  375586	      3189 ns/op	    1258 B/op	      19 allocs/op
+BenchmarkAddingFields/Zap-4                         	  432156	      2436 ns/op	     801 B/op	       5 allocs/op
+BenchmarkAddingFields/rs/zerolog-4                  	  495444	      2091 ns/op	     184 B/op	      11 allocs/op
+
 ```
 
 ```go

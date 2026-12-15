@@ -39,6 +39,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 		logger := logs.New(handlers.NewNop()).INFO()
 		logger.Options().Enable() // 禁用所有
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.String(getMessage(0))
@@ -49,6 +50,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -58,6 +60,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if m := logger.Check(zap.InfoLevel, getMessage(0)); m != nil {
@@ -69,6 +72,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -78,6 +82,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("Zap.SugarFormatting", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infof("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -87,6 +92,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newDisabledApexLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -96,6 +102,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newDisabledLogrus()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -105,6 +112,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := newDisabledZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info().Msg(getMessage(0))
@@ -114,6 +122,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newDisabledSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -123,6 +132,7 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newDisabledSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0))
@@ -139,6 +149,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 		logger.Options().Enable() // 禁用所有
 		logger.AppendAttrs(fakeAttrsMap())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.String(getMessage(0))
@@ -149,6 +160,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).With(fakeFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -158,6 +170,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).With(fakeFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if m := logger.Check(zap.InfoLevel, getMessage(0)); m != nil {
@@ -169,6 +182,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).With(fakeFields()...).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -178,6 +192,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("Zap.SugarFormatting", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).With(fakeFields()...).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infof("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -187,6 +202,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newDisabledApexLog().WithFields(fakeApexFields())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -196,6 +212,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newDisabledLogrus().WithFields(fakeLogrusFields())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -205,6 +222,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := fakeZerologContext(newDisabledZerolog().With()).Logger()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info().Msg(getMessage(0))
@@ -214,6 +232,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newDisabledSlog(fakeSlogFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -223,6 +242,7 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newDisabledSlog(fakeSlogFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0))
@@ -238,6 +258,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 		logger := logs.New(handlers.NewNop()).INFO()
 		logger.Options().Enable() // 禁用所有
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				r := logger.NewRecord()
@@ -261,6 +282,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if m := logger.Check(zap.InfoLevel, getMessage(0)); m != nil {
@@ -272,6 +294,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infow(getMessage(0), fakeSugarFields()...)
@@ -281,6 +304,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newDisabledApexLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.WithFields(fakeApexFields()).Info(getMessage(0))
@@ -290,6 +314,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newDisabledLogrus()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.WithFields(fakeLogrusFields()).Info(getMessage(0))
@@ -299,6 +324,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := newDisabledZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				fakeZerologFields(logger.Info()).Msg(getMessage(0))
@@ -308,6 +334,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newDisabledSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0), fakeSlogArgs()...)
@@ -317,6 +344,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newDisabledSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0), fakeSlogFields()...)
@@ -331,6 +359,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("logs", func(b *testing.B) {
 		logger := logs.New(handlers.NewJSON(io.Discard), logs.WithLevels(logs.LevelInfo)).INFO()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.String(getMessage(0))
@@ -341,6 +370,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -350,6 +380,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if ce := logger.Check(zap.InfoLevel, getMessage(0)); ce != nil {
@@ -361,6 +392,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("Zap.CheckSampled", func(b *testing.B) {
 		logger := newSampledLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			i := 0
 			for pb.Next() {
@@ -374,6 +406,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -383,6 +416,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("Zap.SugarFormatting", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infof("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -392,6 +426,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newApexLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -401,6 +436,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("go-kit/kit/log", func(b *testing.B) {
 		logger := newKitLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if err := logger.Log(getMessage(0), getMessage(1)); err != nil {
@@ -412,6 +448,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("inconshreveable/log15", func(b *testing.B) {
 		logger := newLog15()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -421,6 +458,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newLogrus()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -430,6 +468,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("stdlib.Println", func(b *testing.B) {
 		logger := log.New(&Discarder{}, "", log.LstdFlags)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Println(getMessage(0))
@@ -439,6 +478,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("stdlib.Printf", func(b *testing.B) {
 		logger := log.New(&Discarder{}, "", log.LstdFlags)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Printf("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -448,6 +488,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := newZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info().Msg(getMessage(0))
@@ -457,6 +498,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("rs/zerolog.Formatting", func(b *testing.B) {
 		logger := newZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info().Msgf("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -477,6 +519,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -486,6 +529,7 @@ func BenchmarkWithoutFields(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0))
@@ -501,6 +545,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 		logger := logs.New(handlers.NewJSON(io.Discard), logs.WithLevels(logs.LevelInfo)).INFO()
 		logger.AppendAttrs(fakeAttrsMap())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.String(getMessage(0))
@@ -511,6 +556,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).With(fakeFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -520,6 +566,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).With(fakeFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if ce := logger.Check(zap.InfoLevel, getMessage(0)); ce != nil {
@@ -531,6 +578,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("Zap.CheckSampled", func(b *testing.B) {
 		logger := newSampledLogger(zap.DebugLevel).With(fakeFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			i := 0
 			for pb.Next() {
@@ -544,6 +592,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).With(fakeFields()...).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -553,6 +602,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("Zap.SugarFormatting", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).With(fakeFields()...).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infof("%v %v %v %s %v %v %v %v %v %s\n", fakeFmtArgs()...)
@@ -562,6 +612,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newApexLog().WithFields(fakeApexFields())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -571,6 +622,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("go-kit/kit/log", func(b *testing.B) {
 		logger := newKitLog(fakeSugarFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if err := logger.Log(getMessage(0), getMessage(1)); err != nil {
@@ -582,6 +634,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("inconshreveable/log15", func(b *testing.B) {
 		logger := newLog15().New(fakeSugarFields())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -591,6 +644,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newLogrus().WithFields(fakeLogrusFields())
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -600,6 +654,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := fakeZerologContext(newZerolog().With()).Logger()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info().Msg(getMessage(0))
@@ -609,6 +664,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("rs/zerolog.Check", func(b *testing.B) {
 		logger := fakeZerologContext(newZerolog().With()).Logger()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if e := logger.Info(); e.Enabled() {
@@ -629,6 +685,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newSlog(fakeSlogFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0))
@@ -638,6 +695,7 @@ func BenchmarkAccumulatedContext(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newSlog(fakeSlogFields()...)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0))
@@ -652,6 +710,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("logs", func(b *testing.B) {
 		logger := logs.New(handlers.NewJSON(io.Discard), logs.WithLevels(logs.LevelInfo)).INFO()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				r := logger.NewRecord()
@@ -666,6 +725,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0), fakeFields()...)
@@ -675,6 +735,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("Zap.Check", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if ce := logger.Check(zap.InfoLevel, getMessage(0)); ce != nil {
@@ -686,6 +747,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("Zap.CheckSampled", func(b *testing.B) {
 		logger := newSampledLogger(zap.DebugLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			i := 0
 			for pb.Next() {
@@ -699,6 +761,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("Zap.Sugar", func(b *testing.B) {
 		logger := newZapLogger(zap.DebugLevel).Sugar()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Infow(getMessage(0), fakeSugarFields()...)
@@ -708,6 +771,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("apex/log", func(b *testing.B) {
 		logger := newApexLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.WithFields(fakeApexFields()).Info(getMessage(0))
@@ -717,6 +781,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("go-kit/kit/log", func(b *testing.B) {
 		logger := newKitLog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if err := logger.Log(fakeSugarFields()...); err != nil {
@@ -728,6 +793,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("inconshreveable/log15", func(b *testing.B) {
 		logger := newLog15()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0), fakeSugarFields()...)
@@ -737,6 +803,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("sirupsen/logrus", func(b *testing.B) {
 		logger := newLogrus()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.WithFields(fakeLogrusFields()).Info(getMessage(0))
@@ -746,6 +813,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("rs/zerolog", func(b *testing.B) {
 		logger := newZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				fakeZerologFields(logger.Info()).Msg(getMessage(0))
@@ -755,6 +823,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("rs/zerolog.Check", func(b *testing.B) {
 		logger := newZerolog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				if e := logger.Info(); e.Enabled() {
@@ -766,6 +835,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("slog", func(b *testing.B) {
 		logger := newSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0), fakeSlogArgs()...)
@@ -775,6 +845,7 @@ func BenchmarkAddingFields(b *testing.B) {
 	b.Run("slog.LogAttrs", func(b *testing.B) {
 		logger := newSlog()
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.LogAttrs(context.Background(), slog.LevelInfo, getMessage(0), fakeSlogFields()...)

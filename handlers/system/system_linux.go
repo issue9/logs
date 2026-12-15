@@ -4,18 +4,18 @@
 
 //go:build linux
 
-package handlers
+package system
 
 import (
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/handlers/journal"
-	"github.com/issue9/logs/v8/handlers/syslog"
+	"github.com/issue9/logs/v8/handlers/system/journal"
+	"github.com/issue9/logs/v8/handlers/system/syslog"
 )
 
-// NewSystem 构建写入当前系统日志的 [logs.Handler] 实现
+// New 构建写入当前系统日志的 [logs.Handler] 实现
 //
 // 如果支持 journal 日志就使用 [journal.New] 否则就使用 [syslog.New]。
-func NewSystem(o ...SystemOption) logs.Handler {
+func New(o ...Option) logs.Handler {
 	if journal.IsSupported() {
 		return journal.New()
 	}

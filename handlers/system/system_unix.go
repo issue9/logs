@@ -4,16 +4,16 @@
 
 //go:build unix && !linux && !darwin
 
-package handlers
+package system
 
 import (
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/handlers/syslog"
+	"github.com/issue9/logs/v8/handlers/system/syslog"
 )
 
-// NewSystem 构建写入当前系统日志的 [logs.Handler] 实现
+// New 构建写入当前系统日志的 [logs.Handler] 实现
 //
 // 如果需要更多的自定义选项，可使用 [syslog.New] 方法。
-func NewSystem(o ...SystemOption) logs.Handler {
+func New(o ...Option) logs.Handler {
 	return syslog.New(syslog.WithDialer(syslog.LocalDial))
 }

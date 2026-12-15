@@ -31,7 +31,7 @@ func TestUniformStrategy(t *testing.T) {
 
 	t.Run("accept", func(t *testing.T) {
 		a = a.New(t)
-		s := NewUniformStrategy(0)
+		s := NewUniformStrategy(2)
 		a.True(s.ShouldSample(l.INFO().NewRecord()))
 		a.True(s.ShouldSample(l.WARN().NewRecord()))
 		a.True(s.ShouldSample(l.FATAL().NewRecord()))
@@ -39,7 +39,7 @@ func TestUniformStrategy(t *testing.T) {
 
 	t.Run("reject", func(t *testing.T) {
 		a = a.New(t)
-		s := NewUniformStrategy(1)
+		s := NewUniformStrategy(-1)
 		a.False(s.ShouldSample(l.INFO().NewRecord()))
 		a.False(s.ShouldSample(l.WARN().NewRecord()))
 		a.False(s.ShouldSample(l.FATAL().NewRecord()))

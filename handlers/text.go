@@ -44,7 +44,6 @@ func NewText(w io.Writer, o ...TextOption) logs.Handler {
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	h.levels = [logs.LevelFatal + 1][]byte{}
 	for i := range logs.LevelFatal + 1 {
 		h.levels[i] = slices.Clone(buf.AppendBytes('[').AppendString(i.String()).AppendBytes(']').Bytes())
 		buf.Reset(false)

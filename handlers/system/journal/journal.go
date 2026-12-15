@@ -37,15 +37,13 @@ type journalHandler struct {
 //
 // NOTE: 所有字段的名称会被转换为大写。
 func New() logs.Handler {
-	ps := [logs.LevelFatal + 1][]byte{}
+	h := &journalHandler{conn: internal.NewConn(dial)}
+
 	for lv := range logs.LevelFatal + 1 {
-		ps[lv] = appendString(make([]byte, 0, 10), "PRIORITY", strconv.Itoa(syslog.GetSeverityByLevel(lv)))
+		h.priorities[lv] = appendString(make([]byte, 0, 10), "PRIORITY", strconv.Itoa(syslog.GetSeverityByLevel(lv)))
 	}
 
-	return &journalHandler{
-		priorities: ps,
-		conn:       internal.NewConn(dial),
-	}
+	return h
 }
 
 func (h *journalHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {

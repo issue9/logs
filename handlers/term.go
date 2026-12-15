@@ -78,7 +78,6 @@ func NewTerm(w io.Writer, o ...TermOption) logs.Handler {
 		opt(h)
 	}
 
-	h.levels = [logs.LevelFatal + 1][]byte{}
 	for l := range logs.LevelFatal + 1 {
 		h.levels[l] = []byte("[" + colors.Sprint(colors.Normal, h.colors[l], colors.Default, l.String()) + "]")
 	}

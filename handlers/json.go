@@ -96,7 +96,6 @@ func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 
 	buf := buffer.New(false)
 	defer buf.Free()
-	h.levels = [logs.LevelFatal + 1][]byte{}
 	for i := range logs.LevelFatal + 1 {
 		buf.AppendBytes(h.levelName...).AppendBytes('"').AppendString(i.String()).AppendString(`",`)
 		h.levels[i] = slices.Clone(buf.Bytes())

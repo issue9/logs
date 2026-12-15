@@ -273,6 +273,7 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 	b.Run("Zap", func(b *testing.B) {
 		logger := newZapLogger(zap.ErrorLevel)
 		b.ResetTimer()
+		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
 			for pb.Next() {
 				logger.Info(getMessage(0), fakeFields()...)

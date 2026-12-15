@@ -12,7 +12,7 @@ import (
 
 // NewUniformStrategy 声明一个均匀采样策略
 //
-// rate 为采样率，必须介于 [0-1] 之间。
+// rate 为采样率，取值 [0,1]，0 表示全部拒绝，1 表示全部采样。小于 0 按 0 处理，大于 1 按 1 处理。
 func NewUniformStrategy(rate float32) Strategy {
 	if rate < 0 {
 		rate = 0

@@ -90,7 +90,7 @@ func benchmarkHandler_Prepare(b *testing.B, h logs.Handler) {
 }
 
 func benchHandler_Handle(h logs.Handler, b *testing.B) {
-	l := logs.New(h, logs.WithLevels(logs.LevelError), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
+	l := logs.New(h, logs.WithLevels(logs.LevelError), logs.WithCreated(true), logs.WithLocation(true))
 	err := l.ERROR()
 	now := time.Now()
 

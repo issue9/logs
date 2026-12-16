@@ -24,3 +24,11 @@ type Handler interface {
 	// 如果返回了错误信息，那么应该同时原样返回 dest 而不是 nil。
 	Prepare(dest []byte, attrs []Attr) ([]byte, error)
 }
+
+// FreeableHandler 一个带释放功能的 [Handler]
+type FreeableHandler interface {
+	Handler
+
+	// Free 释放当前对象
+	Free()
+}

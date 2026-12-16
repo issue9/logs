@@ -66,6 +66,8 @@ func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }
 
 // WithLevels 指定启用的日志级别
 //
+// 如果参数为空，则和未调用一样，表示全部禁用。
+//
 // 之后也可以通过 [Options.Enable] 进行修改。
 func WithLevels(lv ...Level) Option {
 	return func(o *Options) {

@@ -36,7 +36,7 @@ type journalHandler struct {
 // New 实现了 journal 日志的 [logs.Handler] 接口
 //
 // NOTE: 所有字段的名称会被转换为大写。
-func New() logs.Handler {
+func New() logs.FreeableHandler {
 	h := &journalHandler{conn: internal.NewConn(dial)}
 
 	for lv := range logs.LevelFatal + 1 {
@@ -57,3 +57,5 @@ func (h *journalHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) err
 func (h *journalHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
 	return h.buildAttrs(dest, attrs), nil
 }
+
+func (h *journalHandler) Free() { h.conn.Close() }

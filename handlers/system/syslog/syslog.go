@@ -31,7 +31,7 @@ type syslogHandler struct {
 // New 提供支持 [RFC5424] 的 [logs.Handler]
 //
 // [RFC5424]: https://www.rfc-editor.org/rfc/rfc5424
-func New(o ...Option) logs.Handler { return buildOptions(o...) }
+func New(o ...Option) logs.FreeableHandler { return buildOptions(o...) }
 
 func (h *syslogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
 	buf := buffer.New(e.Options().Detail())
@@ -46,3 +46,5 @@ func (h *syslogHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) 
 	}
 	return dest, nil
 }
+
+func (h *syslogHandler) Free() { h.conn.Close() }

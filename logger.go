@@ -34,6 +34,8 @@ func (l *Logger) Level() Level { return l.level }
 // AppendAttrs 添加新属性
 //
 // 不会影响之前调用 [Logger.New] 生成的对象。
+//
+// NOTE: 此方法不是并发安全的
 func (l *Logger) AppendAttrs(attrs map[string]any) {
 	l.appendAttrs(map2Slice(l.Options().printer, attrs))
 }
@@ -170,6 +172,8 @@ func (l *Logger) DepthBuffer(depth int, f buffer.BufferFunc) {
 // New 根据当前对象派生新的 [Logger]
 //
 // 新对象会继承当前对象原本的所有属性与参数指定的属性 attrs。
+//
+// NOTE: 此方法不是并发安全的
 func (l *Logger) New(attrs map[string]any) *Logger {
 	return l.newFromSlice(map2Slice(l.Options().printer, attrs))
 }

@@ -59,6 +59,9 @@ func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 	return pairs
 }
 
+// New 创建 [Logs] 实例
+//
+// 如果 o 参数未指定 [WithLevels]，或是使用了空参数的 [WithLevels]，都表示禁用所有级别的日志。
 func New(h Handler, o ...Option) *Logs {
 	if h == nil {
 		panic("参数 h 不能为空")
@@ -95,6 +98,8 @@ func New(h Handler, o ...Option) *Logs {
 }
 
 // New 声明一组带有 attrs 属性的日志
+//
+// NOTE: 此方法不是并发安全的
 func (logs *Logs) New(attrs map[string]any) *Logs {
 	if logs.freeState == freeStateFree {
 		panic("当前对象已经被释放")
@@ -154,12 +159,14 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 
 // Free 回收当前对象
 //
-// 由 [New] 创建的根对象无法回收。回收之后的对象不应该再次使用。
+// 如果是根对象(由 [New] 创建) 的对象，调用此方法会调用 [FreeableHandler.Free]。
+// 且之后整个 [Logs] 及其派生的所有对象将不再可用。
 //
 // NOTE: 一旦调用此方法，那么由此方法生成的 [Logger] 对象也将一并回收，
 // 比如 [Logs.INFO] 等方法创建的 [Logger] 会不再可用。
 func (logs *Logs) Free() {
-	if logs.freeState == freeStateUsed {
+	switch logs.freeState {
+	case freeStateUsed:
 		for _, l := range logs.loggers {
 			if l != nil {
 				l.free()
@@ -169,6 +176,14 @@ func (logs *Logs) Free() {
 		logs.freeState = freeStateFree
 		logs.options = nil
 		logsPool.Put(logs)
+	case freeStateRoot:
+		if f, ok := logs.Handler().(FreeableHandler); ok {
+			f.Free()
+		}
+
+		logs.loggers = nil
+		logs.options = nil
+		logs.freeState = freeStateFree
 	}
 }
 

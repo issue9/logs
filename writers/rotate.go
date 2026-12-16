@@ -45,11 +45,11 @@ type rotate struct {
 //
 //	// 每个文件以 100M 大小进行分割，以日期名作为文件名保存在 /var/log 下。
 //	w, _ := NewRotate("debug-", ".log", "/var/log", 100*1024*1024)
-//	h := logs.NewTextHandler(w)
-//	l := logs.New(h)
+//	h := handlers.NewText(w)
+//	l := logs.New(h, logs.WithLevels(logs.AllLevels()...))
 func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 	if size <= 0 {
-		panic("参数 size 不能小于 0")
+		panic("参数 size 必须大于 0")
 	}
 	if strings.ContainsAny(prefix, `/\`) {
 		return nil, localeutil.Error("%s can not contain the path separator", "prefix")

@@ -56,7 +56,7 @@ func TestHandler_Handle(t *testing.T) {
 	)
 	a.NotNil(h)
 
-	l := logs.New(h, logs.WithAttrs(map[string]any{"root": "r"}))
+	l := logs.New(h, logs.WithAttrs(map[string]any{"root": "r"}), logs.WithLevels(logs.AllLevels()...))
 	child := l.New(map[string]any{"child": "c"})
 	child.WARN().NewRecord().With("rec", "x").String("hello")
 
@@ -78,7 +78,7 @@ func TestHeader_Handle_OctetCounted(t *testing.T) {
 	a.NotNil(h)
 
 	// 用派生对象验证 OctetCounted 的配置能够传递给 Handler.New 生成的对象。
-	l := logs.New(h)
+	l := logs.New(h, logs.WithLevels(logs.AllLevels()...))
 	l.New(map[string]any{"k": "v"}).INFO().String("中文")
 
 	// MSG-LEN 按字节数计算，且不包含前缀自身。

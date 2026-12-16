@@ -46,7 +46,7 @@ func TestLogs(t *testing.T) {
 
 	// 根对象无法回收
 	l.Free()
-	a.NotNil(l.ERROR())
+	a.Panic(func() { l.ERROR() })
 }
 
 func TestLogs_Logger(t *testing.T) {

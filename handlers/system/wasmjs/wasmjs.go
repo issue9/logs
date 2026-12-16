@@ -98,11 +98,13 @@ func jsValue(v any) any {
 		return val.Error()
 	case time.Time:
 		return date(val)
-	case *time.Time:
-		return date(*val)
+	case time.Duration:
+		// TODO 转换为 Temporal.Duration https://caniuse.com/?search=temporal
+		return val.String()
 	default:
 		return fmt.Sprint(val)
 	}
 }
 
+// TODO: 转换为 Temporal.PlainDateTime https://caniuse.com/?search=temporal
 func date(t time.Time) js.Value { return js.Global().Get("Date").New(t.UnixMilli()) }

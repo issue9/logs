@@ -62,7 +62,7 @@ func TestHandle_Levels(t *testing.T) {
 	cc := captureConsole(t)
 	defer cc.restoreAll()
 
-	l := logs.New(New())
+	l := logs.New(New(), logs.WithLevels(logs.AllLevels()...))
 	tests := []struct {
 		name   string
 		method string
@@ -101,6 +101,7 @@ func TestHandle_Args(t *testing.T) {
 		logs.WithCreated(true),
 		logs.WithLocation(true),
 		logs.WithAttrs(map[string]any{"root": "r"}),
+		logs.WithLevels(logs.AllLevels()...),
 	)
 	child := l.New(map[string]any{"child": 2})
 	child.WARN().NewRecord().With("ok", true).String("hello")

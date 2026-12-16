@@ -81,7 +81,13 @@ func (l *Logger) NewRecord() *Record {
 
 func (l *Logger) With(k string, v any) *Record { return l.NewRecord().With(k, v) }
 
-func (e *Record) Level() Level { return e.logger.level }
+func (e *Record) Level() Level {
+	if e.logger == nil || e.isFree {
+		panic("当前对象已经回收")
+	}
+
+	return e.logger.level
+}
 
 // depth 表示调用此方法的位置；
 func (e *Record) initLocationCreated(depth int) {
@@ -235,7 +241,7 @@ func (e *Record) free() {
 		e.isFree = true // 需要在进入池之前设置，否则可能存在并发竞态
 		recordPool.Put(e)
 	} else {
-		e.isFree = true // 无论如何，标记为书回收，不可再用。
+		e.isFree = true // 无论如何，标记为已回收，不可再用。
 	}
 }
 

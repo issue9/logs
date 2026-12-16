@@ -135,3 +135,19 @@ func (h *dispatchHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Att
 
 	return nil
 }
+
+func (h *mergeHandler) Free() {
+	for _, hh := range h.handlers {
+		if hhh, ok := hh.(logs.FreeableHandler); ok {
+			hhh.Free()
+		}
+	}
+}
+
+func (h *dispatchHandler) Free() {
+	for _, hh := range h.handlers {
+		if hhh, ok := hh.(logs.FreeableHandler); ok {
+			hhh.Free()
+		}
+	}
+}

@@ -22,7 +22,7 @@ func TestJSONHandler(t *testing.T) {
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewJSON(buf, WithJSONNameLevel("l"), WithJSONNameMessage("ms\"g"), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewJSON(buf, WithJSONNameLevel("l"), WithJSONNameMessage("ms\"g"), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject(`m"1`))
@@ -31,7 +31,7 @@ func TestJSONHandler(t *testing.T) {
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
-	l = logs.New(NewJSON(io.MultiWriter(b1, b2)), logs.WithCreated(true), logs.WithLocation(true))
+	l = logs.New(NewJSON(io.MultiWriter(b1, b2)), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))
@@ -42,7 +42,7 @@ func TestJSONHandler(t *testing.T) {
 	// error
 
 	buf.Reset()
-	l = logs.New(NewJSON(buf), logs.WithLocation(true))
+	l = logs.New(NewJSON(buf), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2"))
@@ -51,7 +51,7 @@ func TestJSONHandler(t *testing.T) {
 	// error 类型的属性输出其 Error()
 
 	buf.Reset()
-	l = logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true))
+	l = logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e = l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("e1", errors.New("boom"))

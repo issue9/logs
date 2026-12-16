@@ -15,7 +15,7 @@ type Option = func(*options)
 
 // WithFallback 当当前系统的日志系统无法使用时的降级方案
 //
-// 并不是所有的函数都支持该选项，只有以下系统对应的 [NewSystem] 支持：
+// 并不是所有的函数都支持该选项，只有以下系统对应的 [New] 支持：
 //   - plan9
 //   - darwin
 //   - windows

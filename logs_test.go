@@ -19,7 +19,7 @@ import (
 func TestLogs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelInfo, logs.LevelWarn, logs.LevelDebug, logs.LevelTrace, logs.LevelError, logs.LevelFatal)
 
@@ -51,7 +51,7 @@ func TestLogs(t *testing.T) {
 
 func TestLogs_Logger(t *testing.T) {
 	a := assert.New(t, false)
-	l := logs.New(handlers.NewNop())
+	l := logs.New(handlers.NewNop(), logs.WithLevels(logs.AllLevels()...))
 
 	for _, lv := range []logs.Level{-1, logs.LevelFatal + 1} {
 		a.PanicString(func() { l.Logger(lv) }, "参数 lv 的值不是一个有效的值")
@@ -64,7 +64,7 @@ func TestLogs_New(t *testing.T) {
 	a := assert.New(t, false)
 
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 
 	l1 := l.New(map[string]any{"a1": 1})
@@ -87,7 +87,7 @@ func TestLogs_New(t *testing.T) {
 func TestLogs_AppendAttrs(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 
 	l.AppendAttrs(map[string]any{"a1": 1})
@@ -110,7 +110,7 @@ func TestLogs_AppendAttrs(t *testing.T) {
 func TestOptions_IsEnable(t *testing.T) {
 	a := assert.New(t, false)
 
-	l := logs.New(handlers.NewJSON(os.Stdout))
+	l := logs.New(handlers.NewJSON(os.Stdout), logs.WithLevels(logs.AllLevels()...))
 	o := l.Options()
 	a.NotNil(l)
 	o.Enable(logs.LevelInfo, logs.LevelWarn, logs.LevelDebug, logs.LevelTrace, logs.LevelError, logs.LevelFatal)
@@ -152,7 +152,7 @@ func TestOptions_IsEnable(t *testing.T) {
 
 func TestOptions_EnableInvalid(t *testing.T) {
 	a := assert.New(t, false)
-	l := logs.New(handlers.NewText(new(bytes.Buffer)))
+	l := logs.New(handlers.NewText(new(bytes.Buffer)), logs.WithLevels(logs.AllLevels()...))
 	o := l.Options()
 
 	// 非法级别应被忽略，且不会 panic

@@ -76,7 +76,7 @@ func TestLogger_location(t *testing.T) {
 func TestLogger_Error(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 
 	// Record.Error
@@ -95,7 +95,7 @@ func TestLogger_Error(t *testing.T) {
 func TestLogger_New(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithAttrs(map[string]any{"a1": "v1"}))
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithAttrs(map[string]any{"a1": "v1"}), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 
 	err := l.ERROR().New(map[string]any{"k1": "v1"})
@@ -140,7 +140,7 @@ func TestLogger_New(t *testing.T) {
 func TestLogger_String(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 
 	// Record.String
@@ -160,7 +160,7 @@ func TestLogger_LogLogger(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
 	w := handlers.NewText(buf)
-	l := logs.New(w, logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(w, logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	a.NotNil(l)
 	l.Options().Enable(logs.LevelInfo, logs.LevelError)
 
@@ -169,6 +169,17 @@ func TestLogger_LogLogger(t *testing.T) {
 	info := l.INFO().LogLogger()
 	info.Print("abc")
 	a.Contains(buf.String(), "logger_test.go:170") // 行数是否正确
+
+	// 中途改变状态，info 会自动更新
+	buf.Reset()
+	l.Options().Enable(logs.LevelError)
+	info.Print("abc")
+	a.Empty(buf.String())
+
+	buf.Reset()
+	l.Options().Enable(logs.LevelInfo)
+	info.Print("abc")
+	a.Contains(buf.String(), "logger_test.go:181") // 行数是否正确
 
 	// Enable 未设置 LevelWarn
 	buf.Reset()

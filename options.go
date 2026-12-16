@@ -47,9 +47,6 @@ func buildOptions(h Handler, o ...Option) *Options {
 	for _, opt := range o {
 		opt(ret)
 	}
-	if ret.levels.Load() == 0 {
-		ret.levels.Store(levels2Uint32(AllLevels()))
-	}
 
 	if ret.errHandler == nil {
 		ret.errHandler = func(err any) { fmt.Fprint(os.Stderr, err) }
@@ -87,6 +84,8 @@ func WithLevels(lv ...Level) Option {
 func WithLocale(p *localeutil.Printer) Option { return func(o *Options) { o.printer = p } }
 
 // WithAttrs 为日志添加附加的固定属性字段
+//
+// 可多次调用，不同元素会相互叠加，但是碰到同名元素会 panic。
 func WithAttrs(attrs map[string]any) Option {
 	// NOTE: 无法确保 WithLocale 在 WithAttrs 之前调用，
 	// 所以此处直接将 map 类型保存在 [Options]，而不是处理后的 slice。

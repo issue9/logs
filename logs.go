@@ -86,8 +86,8 @@ func New(h Handler, o ...Option) *Logs {
 		l.loggers[lv] = &Logger{
 			level:        lv,
 			logs:         l,
-			attrs:        attrs,
-			prepareAttrs: pattrs,
+			attrs:        slices.Clone(attrs), // logger 可能调用 AppendAttrs 添加数据
+			prepareAttrs: slices.Clone(pattrs),
 		}
 	}
 
@@ -155,6 +155,9 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 // Free 回收当前对象
 //
 // 由 [New] 创建的根对象无法回收。回收之后的对象不应该再次使用。
+//
+// NOTE: 一旦调用此方法，那么由此方法生成的 [Logger] 对象也将一并回收，
+// 比如 [Logs.INFO] 等方法创建的 [Logger] 会不再可用。
 func (logs *Logs) Free() {
 	if logs.freeState == freeStateUsed {
 		for _, l := range logs.loggers {
@@ -164,6 +167,7 @@ func (logs *Logs) Free() {
 		}
 		clear(logs.loggers) // loggers 数量固定，用 clear 清除引用就行
 		logs.freeState = freeStateFree
+		logs.options = nil
 		logsPool.Put(logs)
 	}
 }

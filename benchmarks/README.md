@@ -8,7 +8,7 @@
 go test -bench=.
 ```
 
-或是用正则过滤，只留下相关的库：
+或是用正则过滤，只比较相关的库：
 
 ```bash
 go test -bench='/logs|/Zap$'

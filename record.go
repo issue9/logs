@@ -115,7 +115,7 @@ func (e *Record) With(name string, val any) *Record {
 	return e
 }
 
-func (e *Record) isEnable() bool { return e.logger.IsEnable() }
+func (e *Record) isEnable() bool { return !e.isFree && e.logger != nil && e.logger.IsEnable() }
 
 func (e *Record) Error(err error) { e.DepthError(1, err) }
 
@@ -169,8 +169,14 @@ func (e *Record) DepthString(depth int, s string) {
 	}
 }
 
+// Print 将 v 转换为字符串作为日志内容
+//
+// NOTE: 参数 v 可能会被修改，如果其它地方还需要用到该参数，调用都需要自己复制一份。
 func (e *Record) Print(v ...any) { e.DepthPrint(1, v...) }
 
+// DepthPrint 将 v 转换为字符串作为日志内容
+//
+// NOTE: 参数 v 可能会被修改，如果其它地方还需要用到该参数，调用都需要自己复制一份。
 func (e *Record) DepthPrint(depth int, v ...any) {
 	if e.isEnable() && !e.isFree {
 		replaceLocaleString(e.Options().printer, v)
@@ -181,8 +187,17 @@ func (e *Record) DepthPrint(depth int, v ...any) {
 	}
 }
 
+// Printf 输出一段格式化的内容作为日志内容
+//
+// NOTE: 参数 v 可能会被修改，如果其它地方还需要用到该参数，调用都需要自己复制一份。
 func (e *Record) Printf(format string, v ...any) { e.DepthPrintf(1, format, v...) }
 
+// DepthPrintf 输出一段格式化的内容作为日志内容
+//
+// depth 表示日志中显示的位置信息指向，如果是 0 表示调用当前函数的位置，
+// 如果是 1 表示调用当前方法的上一级函数的位置，依次类推。
+//
+// NOTE: 参数 v 可能会被修改，如果其它地方还需要用到该参数，调用都需要自己复制一份。
 func (e *Record) DepthPrintf(depth int, format string, v ...any) {
 	if e.isEnable() && !e.isFree {
 		replaceLocaleString(e.Options().printer, v)
@@ -212,12 +227,19 @@ func (e *Record) output() {
 }
 
 func (e *Record) free() {
+	clear(e.Attrs) // Attr.V 可以是任意类型，需要释放。
+	e.logger = nil
+	e.AppendMessage = nil
+
 	if !e.isFree && len(e.Attrs) < 32 {
-		e.isFree = true
+		e.isFree = true // 需要在进入池之前设置，否则可能存在并发竞态
 		recordPool.Put(e)
+	} else {
+		e.isFree = true // 无论如何，标记为书回收，不可再用。
 	}
 }
 
+// 替换参数 v 中实现了 [localeutil.Stringer] 的类型符合 p 的本地字符串
 func replaceLocaleString(p *localeutil.Printer, v []any) {
 	if p == nil {
 		return

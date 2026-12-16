@@ -58,7 +58,7 @@ func (h *slogHandler) Enabled(ctx context.Context, lv slog.Level) bool {
 	return h.logs.Options().IsEnable(slog2Logs(lv))
 }
 
-func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
+func (h *slogHandler) Handle(_ context.Context, r slog.Record) error {
 	l := h.logs.Logger(slog2Logs(r.Level))
 
 	rr := l.NewRecord()
@@ -86,7 +86,7 @@ func (h *slogHandler) Handle(ctx context.Context, r slog.Record) error {
 	return nil
 }
 
-// appendSlogAttr 将 key/val 作为属性添加到 r。
+// appendSlogAttr 将 key/val 作为属性添加到 r
 //
 // prefix 为 group 前缀，以 . 结尾或为空；如果 val 是 group，
 // 则 key 会作为子属性的前缀继续递归展开。

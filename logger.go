@@ -62,8 +62,6 @@ func (l *Logger) Error(err error) {
 
 // DepthError 输出 error 类型的内容到日志
 //
-// depth 表示调用，0 表示调用此方法的位置；
-//
 // 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthError(depth int, err error) {
 	if l.IsEnable() {
@@ -81,8 +79,6 @@ func (l *Logger) String(s string) {
 }
 
 // DepthString 输出字符串类型的内容到日志
-//
-// depth 表示调用，0 表示调用此方法的位置；
 //
 // 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthString(depth int, s string) {
@@ -102,7 +98,8 @@ func (l *Logger) LocaleString(s localeutil.Stringer) {
 
 // DepthLocaleString 输出 [localeutil.Stringer]  类型的内容到日志
 //
-// depth 表示调用，0 表示调用此方法的位置；
+// depth 表示日志中显示的位置信息指向，如果是 0 表示调用当前函数的位置，
+// 如果是 1 表示调用当前方法的上一级函数的位置，依次类推。
 //
 // 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthLocaleString(depth int, s localeutil.Stringer) {
@@ -120,7 +117,8 @@ func (l *Logger) Print(v ...any) {
 
 // DepthPrint 输出任意类型的内容到日志
 //
-// depth 表示调用，0 表示调用此方法的位置；
+// depth 表示日志中显示的位置信息指向，如果是 0 表示调用当前函数的位置，
+// 如果是 1 表示调用当前方法的上一级函数的位置，依次类推。
 //
 // 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 func (l *Logger) DepthPrint(depth int, v ...any) {
@@ -139,9 +137,10 @@ func (l *Logger) Printf(format string, v ...any) {
 	}
 }
 
-// DepthPrintf 输出任意类型的内容到日志
+// DepthPrintf 输出一段格式化的内容作为日志内容
 //
-// depth 表示调用，0 表示调用此方法的位置；
+// depth 表示日志中显示的位置信息指向，如果是 0 表示调用当前函数的位置，
+// 如果是 1 表示调用当前方法的上一级函数的位置，依次类推。
 //
 // 如果 [Options.HasLocation] 为 false，那么 depth 将不起实际作用。
 //
@@ -195,18 +194,12 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 //
 // NOTE: 不要设置返回对象的 Prefix 和 Flag，这些配置项与当前模块的功能有重叠。
 // [log.Logger] 应该仅作为向 [Logger] 输入日志内容使用。
-func (l *Logger) LogLogger() *log.Logger {
-	w := io.Discard
-	if l.IsEnable() {
-		w = l.asWriter()
-	}
-	return log.New(w, "", 0)
-}
+func (l *Logger) LogLogger() *log.Logger { return log.New(l.asWriter(), "", 0) }
 
 // 仅供 [Logger.LogLogger] 使用，因为 depth 值的关系，只有固定的调用层级关系才能正常显示行号。
 func (l *Logger) asWriter() io.Writer {
 	return writers.WriteFunc(func(data []byte) (int, error) {
-		l.DepthString(4, string(data))
+		l.DepthString(4, string(data)) // DepthString 会检查 isEnabled
 		return len(data), nil
 	})
 }

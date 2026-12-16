@@ -22,7 +22,7 @@ func TestMerge(t *testing.T) {
 
 	t.Run("单层", func(t *testing.T) {
 		a = a.New(t)
-		l := logs.New(w1).New(map[string]any{"k1": 1})
+		l := logs.New(w1, logs.WithLevels(logs.AllLevels()...)).New(map[string]any{"k1": 1})
 		l.WARN().Printf("warnf test")
 
 		a.Equal(jsonBuf1.String(), `{"level":"WARN","message":"warnf test","attrs":[{"k1":1}]}`+"\n").
@@ -39,7 +39,7 @@ func TestMerge(t *testing.T) {
 		w2 := Merge(NewText(textBuf2), NewJSON(jsonBuf2))
 
 		w := Merge(w1, w2)
-		l := logs.New(w).New(map[string]any{"k2": 2})
+		l := logs.New(w, logs.WithLevels(logs.AllLevels()...)).New(map[string]any{"k2": 2})
 		l.WARN().Printf("warnf test")
 
 		a.Equal(jsonBuf1.String(), `{"level":"WARN","message":"warnf test","attrs":[{"k2":2}]}`+"\n").
@@ -71,7 +71,7 @@ func TestDispatchHandler(t *testing.T) {
 		logs.LevelTrace: NewText(textBuf),
 	})
 
-	l := logs.New(w)
+	l := logs.New(w, logs.WithLevels(logs.AllLevels()...))
 	l.WARN().Printf("warnf test")
 	l.INFO().Print("info test")
 

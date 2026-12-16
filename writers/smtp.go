@@ -92,6 +92,9 @@ func (s *smtpWriter) Write(msg []byte) (int, error) {
 		s.sendTo,
 		data,
 	)
+	if err != nil {
+		return 0, err
+	}
 
-	return len(msg), err
+	return len(msg), nil
 }

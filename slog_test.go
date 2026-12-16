@@ -19,7 +19,7 @@ func TestLogs_WithStd(t *testing.T) {
 	a := assert.New(t, false)
 
 	buf := new(bytes.Buffer)
-	logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithStd(true))
+	logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithStd(true), logs.WithLevels(logs.AllLevels()...))
 
 	slog.Error("error", "a1", "v1")
 	a.Contains(buf.String(), "error").Contains(buf.String(), "a1=v1")
@@ -46,7 +46,7 @@ func (testSlogValuer) LogValue() slog.Value { return slog.StringValue("resolved"
 func TestSLogHandler_GroupAttr(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 	sl := slog.New(l.SLogHandler())
 
 	// slog.Group 属性按前缀展开，支持嵌套
@@ -69,7 +69,7 @@ func TestSLogHandler_GroupAttr(t *testing.T) {
 func TestSLogHandler_LogValuer(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewText(buf))
+	l := logs.New(handlers.NewText(buf), logs.WithLevels(logs.AllLevels()...))
 
 	slog.New(l.SLogHandler()).Info("msg", "v", testSlogValuer{})
 	a.Contains(buf.String(), "v=resolved")
@@ -78,7 +78,7 @@ func TestSLogHandler_LogValuer(t *testing.T) {
 func TestSLogHandler_JSON(t *testing.T) {
 	a := assert.New(t, false)
 	buf := new(bytes.Buffer)
-	l := logs.New(handlers.NewJSON(buf))
+	l := logs.New(handlers.NewJSON(buf), logs.WithLevels(logs.AllLevels()...))
 
 	slog.New(l.SLogHandler()).Info("msg",
 		"v", testSlogValuer{},

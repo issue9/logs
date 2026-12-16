@@ -38,7 +38,7 @@ import (
 	"github.com/issue9/logs/v8/handlers"
 )
 
-l := logs.New(handlers.NewTextHandler(...))
+l := logs.New(handlers.NewText(...), logs.WithLevels(logs.AllLevels()...))
 l.DEBUG().Print("debug start...")
 
 l.ERROR().AppendAttrs(map[string]interface{}{"k1":"v1"})

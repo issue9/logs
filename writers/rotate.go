@@ -48,7 +48,7 @@ type rotate struct {
 //	h := logs.NewTextHandler(w)
 //	l := logs.New(h)
 func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
-	if size < 0 {
+	if size <= 0 {
 		panic("参数 size 不能小于 0")
 	}
 	if strings.ContainsAny(prefix, `/\`) {

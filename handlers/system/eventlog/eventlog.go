@@ -58,15 +58,15 @@ func New(source, host string, eid uint32, timeLayout string) (h logs.Handler, er
 }
 
 func (h *eventlogHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) (err error) {
-	buf := buffer.New(false)
+	buf := buffer.New(e.Options().Detail())
 	defer buf.Free()
 
 	if e.Options().Created() {
-		buf.AppendBytes(' ').AppendTime(e.Created, h.timeLayout).AppendBytes(' ')
+		buf.AppendTime(e.Created, h.timeLayout).AppendBytes(' ')
 	}
 
 	if e.Options().Location() {
-		buf.AppendBytes(' ').AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10).AppendBytes(' ')
+		buf.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10).AppendBytes(' ')
 	}
 
 	buf.AppendFunc(e.AppendMessage)

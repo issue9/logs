@@ -20,7 +20,7 @@ func TestTermHandler(t *testing.T) {
 	now := time.Now()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewTerm(buf, WithTermTimeLayout(layout)), logs.WithCreated(true), logs.WithLocation(true))
+	l := logs.New(NewTerm(buf, WithTermTimeLayout(layout)), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e := l.WARN().NewRecord()
 	initRecord(e, now)
 	e.With("m1", marshalObject("m1"))

@@ -37,7 +37,6 @@ func BenchmarkDisabledWithoutFields(b *testing.B) {
 
 	b.Run("logs", func(b *testing.B) {
 		logger := logs.New(handlers.NewNop()).INFO()
-		logger.Options().Enable() // 禁用所有
 		b.ResetTimer()
 		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {
@@ -146,7 +145,6 @@ func BenchmarkDisabledAccumulatedContext(b *testing.B) {
 
 	b.Run("logs", func(b *testing.B) {
 		logger := logs.New(handlers.NewNop()).INFO()
-		logger.Options().Enable() // 禁用所有
 		logger.AppendAttrs(fakeAttrsMap())
 		b.ResetTimer()
 		b.ReportAllocs()
@@ -256,7 +254,6 @@ func BenchmarkDisabledAddingFields(b *testing.B) {
 
 	b.Run("logs", func(b *testing.B) {
 		logger := logs.New(handlers.NewNop()).INFO()
-		logger.Options().Enable() // 禁用所有
 		b.ResetTimer()
 		b.ReportAllocs()
 		b.RunParallel(func(pb *testing.PB) {

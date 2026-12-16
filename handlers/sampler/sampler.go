@@ -22,12 +22,12 @@ type samplerHandler struct {
 	ss Strategy
 }
 
-// New 声明一个带采样策略的 [log.Handler] 实现
+// New 声明一个带采样策略的 [logs.Handler] 实现
 //
 // h 实际上的日志输出对象，所有通过采样策略的日志由 h 执行写入。
 // m 为策略组，只有该组的所有策略都返回 true 时才算需要采样。
 //
-// NOTE: 该实现必须要包含在所有 [log.Handler] 的外层。
+// NOTE: 该实现必须要包含在所有 [logs.Handler] 的外层。
 func New(h logs.Handler, m ...Strategy) logs.Handler {
 	return &samplerHandler{
 		h: h,

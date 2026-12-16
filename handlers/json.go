@@ -71,6 +71,8 @@ func quote(v string) []byte {
 }
 
 // WithJSONTimeFormat 自定义时间的显示格式
+//
+// layout 时间的格式，不能包含双引号，否则会产生不正确的 JSON 格式。
 func WithJSONTimeFormat(layout string) JSONOption {
 	return func(h *jsonHandler) { h.timeLayout = layout }
 }
@@ -213,6 +215,8 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 		if dest, err = jsontext.AppendQuote(dest, v.Error()); err != nil {
 			return dest, err
 		}
+	case bool:
+		dest = strconv.AppendBool(dest, v)
 	case int:
 		dest = strconv.AppendInt(dest, int64(v), 10)
 	case int64:
@@ -245,6 +249,102 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 		dest = append(dest, '"')
 		dest = v.AppendFormat(dest, h.timeLayout)
 		dest = append(dest, '"')
+	case time.Duration:
+		dest = append(dest, '"')
+		dest = append(dest, v.String()...)
+		dest = append(dest, '"')
+	case *time.Duration:
+		dest = append(dest, '"')
+		dest = append(dest, v.String()...)
+		dest = append(dest, '"')
+	case []bool:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			dest = strconv.AppendBool(dest, u)
+		}
+		dest = append(dest, ']')
+	case []int:
+		dest = appendInts(dest, v)
+	case []int8:
+		dest = appendInts(dest, v)
+	case []int16:
+		dest = appendInts(dest, v)
+	case []int32:
+		dest = appendInts(dest, v)
+	case []int64:
+		dest = appendInts(dest, v)
+	case []uint:
+		dest = appendUints(dest, v)
+	case []uint8:
+		dest = appendUints(dest, v)
+	case []uint16:
+		dest = appendUints(dest, v)
+	case []uint32:
+		dest = appendUints(dest, v)
+	case []uint64:
+		dest = appendUints(dest, v)
+	case []float32:
+		dest = appendFloats(dest, v)
+	case []float64:
+		dest = appendFloats(dest, v)
+	case []string:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			if dest, err = jsontext.AppendQuote(dest, u); err != nil {
+				return dest, err
+			}
+		}
+		dest = append(dest, ']')
+	case []time.Time:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			dest = append(dest, '"')
+			dest = u.AppendFormat(dest, h.timeLayout)
+			dest = append(dest, '"')
+		}
+		dest = append(dest, ']')
+	case []*time.Time:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			dest = append(dest, '"')
+			dest = u.AppendFormat(dest, h.timeLayout)
+			dest = append(dest, '"')
+		}
+		dest = append(dest, ']')
+	case []time.Duration:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			dest = append(dest, '"')
+			dest = append(dest, u.String()...)
+			dest = append(dest, '"')
+		}
+		dest = append(dest, ']')
+	case []*time.Duration:
+		dest = append(dest, '[')
+		for idx, u := range v {
+			if idx > 0 {
+				dest = append(dest, ',')
+			}
+			dest = append(dest, '"')
+			dest = append(dest, u.String()...)
+			dest = append(dest, '"')
+		}
+		dest = append(dest, ']')
 	case JSONAppender:
 		if dest, err = v.AppendJSON(dest, h.appendValue); err != nil {
 			return dest, err
@@ -258,4 +358,37 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 	}
 
 	return dest, nil
+}
+
+func appendInts[T int | int8 | int16 | int32 | int64](dest []byte, s []T) []byte {
+	dest = append(dest, '[')
+	for idx, u := range s {
+		if idx > 0 {
+			dest = append(dest, ',')
+		}
+		dest = strconv.AppendInt(dest, int64(u), 10)
+	}
+	return append(dest, ']')
+}
+
+func appendUints[T uint | uint8 | uint16 | uint32 | uint64](dest []byte, s []T) []byte {
+	dest = append(dest, '[')
+	for idx, u := range s {
+		if idx > 0 {
+			dest = append(dest, ',')
+		}
+		dest = strconv.AppendUint(dest, uint64(u), 10)
+	}
+	return append(dest, ']')
+}
+
+func appendFloats[T float32 | float64](dest []byte, s []T) []byte {
+	dest = append(dest, '[')
+	for idx, u := range s {
+		if idx > 0 {
+			dest = append(dest, ',')
+		}
+		dest = jsontext.AppendFloat(dest, float64(u), 64)
+	}
+	return append(dest, ']')
 }

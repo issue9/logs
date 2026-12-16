@@ -62,9 +62,7 @@ func TestJSONHandler(t *testing.T) {
 
 func TestJSONAppendValueAddedTypes(t *testing.T) {
 	now := time.Date(2026, time.December, 16, 8, 20, 30, 0, time.UTC)
-	timePtr := &now
 	duration := 1500 * time.Millisecond
-	durationPtr := &duration
 
 	tests := []struct {
 		name string
@@ -73,7 +71,6 @@ func TestJSONAppendValueAddedTypes(t *testing.T) {
 	}{
 		{name: "bool", val: true, want: "true"},
 		{name: "duration", val: duration, want: `"1.5s"`},
-		{name: "duration pointer", val: durationPtr, want: `"1.5s"`},
 		{name: "bool slice", val: []bool{true, false}, want: `[true,false]`},
 		{name: "int slice", val: []int{-1, 2}, want: `[-1,2]`},
 		{name: "int8 slice", val: []int8{-1, 2}, want: `[-1,2]`},
@@ -89,9 +86,7 @@ func TestJSONAppendValueAddedTypes(t *testing.T) {
 		{name: "float64 slice", val: []float64{1.25, -2.5}, want: `[1.25,-2.5]`},
 		{name: "string slice", val: []string{`a"b`, "c"}, want: `["a\"b","c"]`},
 		{name: "time slice", val: []time.Time{now}, want: `["2026-12-16"]`},
-		{name: "time pointer slice", val: []*time.Time{timePtr}, want: `["2026-12-16"]`},
 		{name: "duration slice", val: []time.Duration{duration}, want: `["1.5s"]`},
-		{name: "duration pointer slice", val: []*time.Duration{durationPtr}, want: `["1.5s"]`},
 		{name: "empty int slice", val: []int{}, want: `[]`},
 	}
 

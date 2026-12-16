@@ -62,11 +62,7 @@ func appendText(bs []byte, val any, timeLayout string) []byte {
 		bs = strconv.AppendFloat(bs, float64(v), 'f', -1, 64)
 	case time.Time:
 		bs = v.AppendFormat(bs, timeLayout)
-	case *time.Time:
-		bs = v.AppendFormat(bs, timeLayout)
 	case time.Duration:
-		bs = append(bs, v.String()...)
-	case *time.Duration:
 		bs = append(bs, v.String()...)
 	case []bool:
 		bs = append(bs, '[')
@@ -121,29 +117,7 @@ func appendText(bs []byte, val any, timeLayout string) []byte {
 			bs = append(bs, '"')
 		}
 		bs = append(bs, ']')
-	case []*time.Time:
-		bs = append(bs, '[')
-		for idx, u := range v {
-			if idx > 0 {
-				bs = append(bs, ',')
-			}
-			bs = append(bs, '"')
-			bs = u.AppendFormat(bs, timeLayout)
-			bs = append(bs, '"')
-		}
-		bs = append(bs, ']')
 	case []time.Duration:
-		bs = append(bs, '[')
-		for idx, u := range v {
-			if idx > 0 {
-				bs = append(bs, ',')
-			}
-			bs = append(bs, '"')
-			bs = append(bs, u.String()...)
-			bs = append(bs, '"')
-		}
-		bs = append(bs, ']')
-	case []*time.Duration:
 		bs = append(bs, '[')
 		for idx, u := range v {
 			if idx > 0 {

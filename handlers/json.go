@@ -245,15 +245,7 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 		dest = append(dest, '"')
 		dest = v.AppendFormat(dest, h.timeLayout)
 		dest = append(dest, '"')
-	case *time.Time:
-		dest = append(dest, '"')
-		dest = v.AppendFormat(dest, h.timeLayout)
-		dest = append(dest, '"')
 	case time.Duration:
-		dest = append(dest, '"')
-		dest = append(dest, v.String()...)
-		dest = append(dest, '"')
-	case *time.Duration:
 		dest = append(dest, '"')
 		dest = append(dest, v.String()...)
 		dest = append(dest, '"')
@@ -312,29 +304,7 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 			dest = append(dest, '"')
 		}
 		dest = append(dest, ']')
-	case []*time.Time:
-		dest = append(dest, '[')
-		for idx, u := range v {
-			if idx > 0 {
-				dest = append(dest, ',')
-			}
-			dest = append(dest, '"')
-			dest = u.AppendFormat(dest, h.timeLayout)
-			dest = append(dest, '"')
-		}
-		dest = append(dest, ']')
 	case []time.Duration:
-		dest = append(dest, '[')
-		for idx, u := range v {
-			if idx > 0 {
-				dest = append(dest, ',')
-			}
-			dest = append(dest, '"')
-			dest = append(dest, u.String()...)
-			dest = append(dest, '"')
-		}
-		dest = append(dest, ']')
-	case []*time.Duration:
 		dest = append(dest, '[')
 		for idx, u := range v {
 			if idx > 0 {

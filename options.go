@@ -69,11 +69,7 @@ func WithStd(v bool) Option { return func(o *Options) { o.slog = v } }
 // 如果参数为空，则和未调用一样，表示全部禁用。
 //
 // 之后也可以通过 [Options.Enable] 进行修改。
-func WithLevels(lv ...Level) Option {
-	return func(o *Options) {
-		o.levels.Store(levels2Uint32(lv))
-	}
-}
+func WithLevels(lv ...Level) Option { return func(o *Options) { o.levels.Store(levels2Uint32(lv)) } }
 
 // WithLocale 指定本地化信息
 //

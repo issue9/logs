@@ -161,7 +161,7 @@ func (logs *Logs) AppendAttrs(attrs map[string]any) {
 
 // Free 回收当前对象
 //
-// 如果是根对象(由 [New] 创建) 的对象，调用此方法会调用 [Handler.Free]。
+// 如果是根对象(由 [New] 创建)，调用此方法会调用 [Handler.Free]。
 // 且之后整个 [Logs] 及其派生的所有对象将不再可用。
 //
 // NOTE: 一旦调用此方法，那么由此方法生成的 [Logger] 对象也将一并回收，

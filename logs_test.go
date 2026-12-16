@@ -44,7 +44,6 @@ func TestLogs(t *testing.T) {
 	testLogger(a, l.ERROR().Print, l.ERROR().Printf, buf)
 	testLogger(a, l.FATAL().Print, l.FATAL().Printf, buf)
 
-	// 根对象无法回收
 	l.Free()
 	a.Panic(func() { l.ERROR() })
 }

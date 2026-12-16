@@ -37,7 +37,6 @@ func New(o ...Option) logs.Handler {
 	}
 }
 
-// 将 logs.Handler 包装成 [logs.Handler]
 type freeHandler struct {
 	logs.Handler
 	free func()

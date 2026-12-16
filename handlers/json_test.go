@@ -7,6 +7,7 @@ package handlers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"testing"
 	"time"
@@ -32,7 +33,7 @@ func TestJSONHandler(t *testing.T) {
 	warn.AppendAttrs(map[string]any{"k1": "v1", "k2": "v2"})
 	e := l.WARN().NewRecord()
 	e.With("m1", marshalObject(`m"1`)).String("msg")
-	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:34","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
+	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:35","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
@@ -43,16 +44,22 @@ func TestJSONHandler(t *testing.T) {
 	warn = l.WARN()
 	e = warn.NewRecord()
 	e.With("m1", marshalObject("m1")).String("msg")
-	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:45","attrs":[{"m1":"m1"}]}`+"\n").
+	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:46","attrs":[{"m1":"m1"}]}`+"\n").
 		Equal(b1.String(), b2.String())
 
 	// error
 
 	buf.Reset()
-	l = logs.New(NewJSON(buf), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
+	errBuf := &bytes.Buffer{}
+	l = logs.New(
+		NewJSON(buf),
+		logs.WithLocation(true),
+		logs.WithLevels(logs.AllLevels()...),
+		logs.WithErrorHandler(func(err any) { fmt.Fprint(errBuf, err) }),
+	)
 	e = l.WARN().NewRecord()
 	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2")).String("msg")
-	a.Empty(buf.Bytes())
+	a.Empty(buf.Bytes()).NotEmpty(errBuf.Bytes())
 
 	// error 类型的属性输出其 Error()
 

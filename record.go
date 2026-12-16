@@ -238,7 +238,7 @@ func (e *Record) free() {
 	e.AppendMessage = nil
 	e.Path = ""
 
-	if !e.isFree && len(e.Attrs) < 32 {
+	if !e.isFree && cap(e.Attrs) < 32 {
 		e.isFree = true // 需要在进入池之前设置，否则可能存在并发竞态
 		recordPool.Put(e)
 	} else {

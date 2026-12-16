@@ -196,14 +196,22 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 
 // LogLogger 将当前对象转换成标准库的日志对象
 //
+// [Handler.Handle] 要求输出的单条日志最起码在单独的一行之上，大部分的实现者可能就是插入一个换行符。
+// 而 [log.Logger.Printf] 等方法也会自动加入一个换行符，从而导致尾部可能存在多个换行符。
+// 所以此返回对象会在写放的最后一个字符是换行符的情况下删除最后一个字符。
+// 但是如果用户是调用 [log.Logger.Write] 写入的内容并且最后个字符也是换行符，则换行符会被删除。
+//
 // NOTE: 不要设置返回对象的 Prefix 和 Flag，这些配置项与当前模块的功能有重叠。
 // [log.Logger] 应该仅作为向 [Logger] 输入日志内容使用。
+//
+// BUG: 通过 [log.Logger.Write] 写入的最后一个字符是换行符则会被删除。
 func (l *Logger) LogLogger() *log.Logger { return log.New(l.asWriter(), "", 0) }
 
 // 仅供 [Logger.LogLogger] 使用，因为 depth 值的关系，只有固定的调用层级关系才能正常显示行号。
 func (l *Logger) asWriter() io.Writer {
 	return writers.WriteFunc(func(data []byte) (int, error) {
-		if len(data) > 0 {
+		n := len(data)
+		if n > 0 && data[n-1] == '\n' {
 			data = data[:len(data)-1] // log.Logger 会追加一个换行符，这里要去掉。
 		}
 		l.DepthString(4, string(data)) // DepthString 会检查 isEnabled

@@ -10,6 +10,9 @@ messages:
 - key: Closed
   message:
     msg: Closed
+- key: Invalid prepare attribute data
+  message:
+    msg: Invalid prepare attribute data
 - key: invalid level %s
   message:
     msg: invalid level %s

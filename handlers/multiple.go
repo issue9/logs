@@ -5,19 +5,52 @@
 package handlers
 
 import (
+	"encoding/binary"
 	"errors"
+
+	"github.com/issue9/localeutil"
 
 	"github.com/issue9/logs/v8"
 )
 
+const segmentLenSize = 4
+
+var errInvalidPreparedAttrs = localeutil.Error("Invalid prepare attribute data")
+
+// 读取并校验第 index 个子 Handler 的片段长度。
+// 调用方需保证 len(attrs) >= 头部长度且 pos <= len(attrs)。
+func readSegmentLen(attrs []byte, index, pos int) (int, error) {
+	segLen := uint64(binary.LittleEndian.Uint32(attrs[index*segmentLenSize:]))
+	if segLen > uint64(len(attrs)-pos) {
+		return 0, errInvalidPreparedAttrs
+	}
+	return int(segLen), nil
+}
+
+// 依次为每个子 Handler 预留并填写长度前缀，再调用其 Prepare 方法。
+func prepareSegments(dest []byte, attrs []logs.Attr, handlers []logs.Handler) ([]byte, error) {
+	headerStart := len(dest)
+	dest = append(dest, make([]byte, len(handlers)*segmentLenSize)...) // 预留出长度信息
+
+	errs := make([]error, 0, len(handlers))
+	for index, hand := range handlers {
+		segStart := len(dest)
+		var err error
+		if dest, err = hand.Prepare(dest, attrs); err != nil {
+			errs = append(errs, err)
+		}
+		binary.LittleEndian.PutUint32(dest[headerStart+index*segmentLenSize:], uint32(len(dest)-segStart)) // 预留位置填入长度信息
+	}
+
+	return dest, errors.Join(errs...)
+}
+
 type mergeHandler struct {
 	handlers []logs.Handler
-	indexes  []int // 记录处个 Handler.Prepare 返回的尺寸大小
 }
 
 type dispatchHandler struct {
 	handlers [logs.LevelFatal + 1]logs.Handler
-	indexes  [logs.LevelFatal + 1]int // 记录处个 Handler.Prepare 返回的尺寸大小
 }
 
 // Merge 将多个 [Handler] 合并成一个 [Handler] 接口对象
@@ -31,10 +64,7 @@ func Merge(h ...logs.Handler) logs.Handler {
 		}
 	}
 
-	return &mergeHandler{
-		handlers: handlers,
-		indexes:  make([]int, len(handlers)), // 保持与 handlers 相同大小
-	}
+	return &mergeHandler{handlers: handlers}
 }
 
 // Dispatch 根据 [Level] 派发到不同的 [Handler] 对象
@@ -48,71 +78,60 @@ func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 		panic("Dispatch: 需指定所有 Level 对应的对象")
 	}
 
-	return &dispatchHandler{
-		handlers: handlers,
-		indexes:  [logs.LevelFatal + 1]int{},
-	}
+	return &dispatchHandler{handlers: handlers}
 }
 
 func (h *mergeHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
-	errs := make([]error, 0, len(h.handlers))
-
-	for index, hand := range h.handlers {
-		h.indexes[index] = len(dest)
-		var err error
-		if dest, err = hand.Prepare(dest, attrs); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	return dest, errors.Join(errs...)
+	return prepareSegments(dest, attrs, h.handlers)
 }
 
 func (h *dispatchHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
-	errs := make([]error, 0, len(h.handlers))
-
-	for index, hand := range h.handlers {
-		h.indexes[index] = len(dest)
-		var err error
-		if dest, err = hand.Prepare(dest, attrs); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	return dest, errors.Join(errs...)
+	return prepareSegments(dest, attrs, h.handlers[:])
 }
 
 func (h *mergeHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
-	errs := make([]error, 0, len(h.handlers))
+	headerSize := len(h.handlers) * segmentLenSize
+	if len(attrs) < headerSize {
+		return errInvalidPreparedAttrs
+	}
 
-	for index, hh := range h.handlers {
-		var a []byte
-		if index >= len(h.handlers)-1 {
-			a = attrs[h.indexes[index]:]
-		} else {
-			a = attrs[h.indexes[index]:h.indexes[index+1]]
+	pos := headerSize
+	errs := make([]error, 0, len(h.handlers))
+	for index, hand := range h.handlers {
+		segLen, err := readSegmentLen(attrs, index, pos)
+		if err != nil {
+			return err
 		}
-		errs = append(errs, hh.Handle(e, a, rattrs))
+		end := pos + segLen
+		errs = append(errs, hand.Handle(e, attrs[pos:end], rattrs))
+		pos = end
 	}
 
 	return errors.Join(errs...)
 }
 
 func (h *dispatchHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) error {
-	errs := make([]error, 0, len(h.handlers))
-
-	for index, hand := range h.handlers {
-		lv := logs.Level(index)
-		if lv == e.Level() {
-			var a []byte
-			if lv >= logs.LevelFatal {
-				a = attrs[h.indexes[index]:]
-			} else {
-				a = attrs[h.indexes[index]:h.indexes[index+1]]
-			}
-			errs = append(errs, hand.Handle(e, a, rattrs))
-		}
+	headerSize := len(h.handlers) * segmentLenSize
+	if len(attrs) < headerSize {
+		return errInvalidPreparedAttrs
 	}
 
-	return errors.Join(errs...)
+	lv := e.Level()
+	if !logs.IsValidLevel(lv) {
+		return nil
+	}
+
+	pos := headerSize
+	for index := 0; index <= int(lv); index++ {
+		segLen, err := readSegmentLen(attrs, index, pos)
+		if err != nil {
+			return err
+		}
+		if index == int(lv) {
+			return h.handlers[lv].Handle(e, attrs[pos:pos+segLen], rattrs)
+		}
+		pos += segLen
+	}
+
+	return nil
 }

@@ -12,6 +12,9 @@ messages:
 - key: Closed
   message:
     msg: 已经关闭
+- key: Invalid prepare attribute data
+  message:
+    msg: 无效的预处理属性数据
 - key: invalid level %s
   message:
     msg: 无效的日志分级 %s

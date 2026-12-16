@@ -23,12 +23,14 @@ type Handler interface {
 	//
 	// 如果返回了错误信息，那么应该同时原样返回 dest 而不是 nil。
 	Prepare(dest []byte, attrs []Attr) ([]byte, error)
-}
-
-// FreeableHandler 一个带释放功能的 [Handler]
-type FreeableHandler interface {
-	Handler
 
 	// Free 释放当前对象
+	//
+	// 此方法主要用于释放由当前对象管理的资源，比如由对象内生成的连接等。
+	// 但是由外部传入的资源除非外部不再使用(比如 handlers/sampler)，否则不应该在实例内管理。
+	//
+	// 该方法会在整个日志对象销毁时调用，即会在根 [Logs.Free] 内调用此方法。
+	//
+	// NOTE: 实现者应该保证该方法是幂等的
 	Free()
 }

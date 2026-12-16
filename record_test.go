@@ -7,7 +7,6 @@ package logs_test
 import (
 	"bytes"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 
@@ -19,7 +18,6 @@ import (
 	"golang.org/x/xerrors"
 
 	"github.com/issue9/logs/v8"
-	"github.com/issue9/logs/v8/buffer"
 	"github.com/issue9/logs/v8/handlers"
 )
 
@@ -39,17 +37,15 @@ func (e *err) FormatError(p xerrors.Printer) error {
 
 func TestRecord_location(t *testing.T) {
 	a := assert.New(t, false)
-	l := logs.New(handlers.NewText(io.Discard), logs.WithLocation(true), logs.WithCreated(true), logs.WithLevels(logs.AllLevels()...)).DEBUG()
+	buf := &bytes.Buffer{}
+	l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithLevels(logs.AllLevels()...)).DEBUG()
 
 	e := l.NewRecord()
 	a.NotNil(e)
 	a.Empty(e.Path).Zero(e.Line)
 
 	e.String("msg")
-	b := buffer.New(false)
-	defer b.Free()
-	b.AppendString(e.Path).AppendBytes(':').AppendInt(int64(e.Line), 10)
-	a.True(strings.HasSuffix(string(b.Bytes()), "record_test.go:48"), string(b.Bytes()))
+	a.Contains(buf.Bytes(), "record_test.go:47")
 }
 
 func TestRecord_Error(t *testing.T) {
@@ -62,7 +58,7 @@ func TestRecord_Error(t *testing.T) {
 		l := logs.New(handlers.NewText(buf), logs.WithLocation(true), logs.WithCreated(true), logs.WithLevels(logs.AllLevels()...))
 		a.NotNil(l)
 		l.WARN().Error(err1) // 输出定位
-		a.True(strings.Contains(buf.String(), "record_test.go:64"), buf.String())
+		a.True(strings.Contains(buf.String(), "record_test.go:60"), buf.String())
 	})
 
 	err2 := &err{err: err1}

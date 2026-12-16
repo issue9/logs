@@ -30,7 +30,7 @@ type eventlogHandler struct {
 // 如果 host 不为空，则会使用 [eventlog.OpenRemote] 打开 EventLog 否则使用 [eventlog.Open]。
 // eid 如果为 0，则会使用 0x4000_0001 代替。
 // timeLayout 为时间格式，如果为空，则采用 [logs.DateMilliLayout]。
-func New(source, host string, eid uint32, timeLayout string) (h logs.FreeableHandler, err error) {
+func New(source, host string, eid uint32, timeLayout string) (h logs.Handler, err error) {
 	if eid == 0 {
 		eid = defaultEventID
 	}

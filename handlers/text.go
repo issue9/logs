@@ -52,6 +52,8 @@ func NewText(w io.Writer, o ...TextOption) logs.Handler {
 	return h
 }
 
+func (h *textHandler) Free() {}
+
 func (h *textHandler) Handle(e *logs.Record, attrs []byte, _ []logs.Attr) error {
 	return h.handle(e, attrs)
 }

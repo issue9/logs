@@ -45,7 +45,7 @@ func (l *Logger) appendAttrs(attrs []Attr) {
 	l.prepareAttrs = l.prepareAttrs[:0]
 
 	var err error
-	l.prepareAttrs, err = l.logs.Handler().Prepare(l.prepareAttrs, l.attrs)
+	l.prepareAttrs, err = l.logs.handler().Prepare(l.prepareAttrs, l.attrs)
 	if err != nil {
 		l.Options().errHandler(err)
 	}
@@ -186,7 +186,7 @@ func (l *Logger) newFromSlice(attrs []Attr) *Logger {
 	ret.attrs = append(ret.attrs, attrs...)
 
 	var err error
-	ret.prepareAttrs, err = ret.logs.Handler().Prepare(ret.prepareAttrs, ret.attrs)
+	ret.prepareAttrs, err = ret.logs.handler().Prepare(ret.prepareAttrs, ret.attrs)
 	if err != nil {
 		l.Options().errHandler(err)
 	}
@@ -203,6 +203,9 @@ func (l *Logger) LogLogger() *log.Logger { return log.New(l.asWriter(), "", 0) }
 // 仅供 [Logger.LogLogger] 使用，因为 depth 值的关系，只有固定的调用层级关系才能正常显示行号。
 func (l *Logger) asWriter() io.Writer {
 	return writers.WriteFunc(func(data []byte) (int, error) {
+		if len(data) > 0 {
+			data = data[:len(data)-1] // log.Logger 会追加一个换行符，这里要去掉。
+		}
 		l.DepthString(4, string(data)) // DepthString 会检查 isEnabled
 		return len(data), nil
 	})

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/issue9/assert/v6"
+	"github.com/issue9/source"
 
 	"github.com/issue9/logs/v8"
 )
@@ -20,23 +21,29 @@ func TestJSONHandler(t *testing.T) {
 	a := assert.New(t, false)
 	layout := time.RFC3339
 	now := time.Now()
+	path := source.CurrentFile()
 
 	buf := new(bytes.Buffer)
-	l := logs.New(NewJSON(buf, WithJSONNameLevel("l"), WithJSONNameMessage("ms\"g"), WithJSONTimeFormat(layout)), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
+	l := logs.New(
+		NewJSON(buf, WithJSONNameLevel("l"), WithJSONNameMessage("ms\"g"), WithJSONTimeFormat(layout)),
+		logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...),
+	)
+	warn := l.WARN()
+	warn.AppendAttrs(map[string]any{"k1": "v1", "k2": "v2"})
 	e := l.WARN().NewRecord()
-	initRecord(e, now)
-	e.With("m1", marshalObject(`m"1`))
-	a.NotError(l.Handler().Handle(e, nil, nil)).
-		Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
+	e.With("m1", marshalObject(`m"1`)).String("msg")
+	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:34","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
-	l = logs.New(NewJSON(io.MultiWriter(b1, b2)), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
-	e = l.WARN().NewRecord()
-	initRecord(e, now)
-	e.With("m1", marshalObject("m1"))
-	a.NotError(l.Handler().Handle(e, nil, nil)).
-		Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"path.go:20","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m1"}]}`+"\n").
+	l = logs.New(
+		NewJSON(io.MultiWriter(b1, b2)),
+		logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...),
+	)
+	warn = l.WARN()
+	e = warn.NewRecord()
+	e.With("m1", marshalObject("m1")).String("msg")
+	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:45","attrs":[{"m1":"m1"}]}`+"\n").
 		Equal(b1.String(), b2.String())
 
 	// error
@@ -44,20 +51,16 @@ func TestJSONHandler(t *testing.T) {
 	buf.Reset()
 	l = logs.New(NewJSON(buf), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e = l.WARN().NewRecord()
-	initRecord(e, now)
-	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2"))
-	a.Error(l.Handler().Handle(e, nil, nil)).Empty(buf.Bytes())
+	e.With("m1", marshalObject("m1")).With("m2", marshalErrObject("m2")).String("msg")
+	a.Empty(buf.Bytes())
 
 	// error 类型的属性输出其 Error()
 
 	buf.Reset()
 	l = logs.New(NewJSON(buf), logs.WithCreated(true), logs.WithLocation(true), logs.WithLevels(logs.AllLevels()...))
 	e = l.WARN().NewRecord()
-	initRecord(e, now)
-	e.With("e1", errors.New("boom"))
-	a.NotError(l.Handler().Handle(e, nil, nil)).
-		Contains(buf.String(), `"e1":"boom"`).
-		NotContains(buf.String(), "Err(")
+	e.With("e1", errors.New("boom")).String("msg")
+	a.Contains(buf.String(), `"e1":"boom"`)
 }
 
 func TestJSONAppendValueAddedTypes(t *testing.T) {

@@ -14,3 +14,4 @@ var nop = nopHandler{}
 func NewNop() logs.Handler                                              { return nop }
 func (h nopHandler) Handle(*logs.Record, []byte, []logs.Attr) error     { return nil }
 func (h nopHandler) Prepare(dest []byte, _ []logs.Attr) ([]byte, error) { return dest, nil }
+func (h nopHandler) Free()                                              {}

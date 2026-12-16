@@ -52,3 +52,5 @@ func (h *samplerHandler) Handle(r *logs.Record, attrs []byte, rawAttrs []logs.At
 func (h *samplerHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
 	return h.h.Prepare(dest, attrs)
 }
+
+func (h *samplerHandler) Free() { h.h.Free() }

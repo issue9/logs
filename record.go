@@ -226,7 +226,7 @@ func (e *Record) DepthBuffer(depth int, f buffer.BufferFunc) {
 }
 
 func (e *Record) output() {
-	if err := e.logger.logs.Handler().Handle(e, e.logger.prepareAttrs, e.logger.attrs); err != nil {
+	if err := e.logger.logs.handler().Handle(e, e.logger.prepareAttrs, e.logger.attrs); err != nil {
 		e.logger.Options().errHandler(err)
 	}
 	e.free()
@@ -236,6 +236,7 @@ func (e *Record) free() {
 	clear(e.Attrs) // Attr.V 可以是任意类型，需要释放。
 	e.logger = nil
 	e.AppendMessage = nil
+	e.Path = ""
 
 	if !e.isFree && len(e.Attrs) < 32 {
 		e.isFree = true // 需要在进入池之前设置，否则可能存在并发竞态

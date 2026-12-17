@@ -65,6 +65,10 @@ type dispatchHandler struct {
 func Merge(h ...logs.Handler) logs.Handler {
 	handlers := make([]logs.Handler, 0, len(h))
 	for _, hh := range h {
+		if hh == nil {
+			continue
+		}
+
 		if hhh, ok := hh.(*mergeHandler); ok {
 			handlers = append(handlers, hhh.handlers...)
 		} else {

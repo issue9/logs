@@ -36,6 +36,10 @@ func prepareSegments(dest []byte, attrs []logs.Attr, handlers []logs.Handler) ([
 	for index, hand := range handlers {
 		segStart := len(dest)
 		var err error
+		if hand == nil {
+			binary.LittleEndian.PutUint32(dest[headerStart+index*segmentLenSize:], 0)
+			continue
+		}
 		if dest, err = hand.Prepare(dest, attrs); err != nil {
 			errs = append(errs, err)
 		}
@@ -56,11 +60,13 @@ type dispatchHandler struct {
 // Merge 将多个 [Handler] 合并成一个 [Handler] 接口对象
 //
 // h 的资源也由创建的实例管理。
+//
+// NOTE: h 的值可能指向同一个值，一定要保证这些实例的 Free 是幂等的。
 func Merge(h ...logs.Handler) logs.Handler {
 	handlers := make([]logs.Handler, 0, len(h))
 	for _, hh := range h {
-		if h, ok := hh.(*mergeHandler); ok {
-			handlers = append(handlers, h.handlers...)
+		if hhh, ok := hh.(*mergeHandler); ok {
+			handlers = append(handlers, hhh.handlers...)
 		} else {
 			handlers = append(handlers, hh)
 		}
@@ -71,15 +77,15 @@ func Merge(h ...logs.Handler) logs.Handler {
 
 // Dispatch 根据 [Level] 派发到不同的 [Handler] 对象
 //
-// d 键值的资源也由创建的实例管理。
+// 未出现在 d 中或值为 nil 的日志级别不会被输出。d 键值的资源也由当前对象管理。
+//
+// NOTE: d 的键值可能指向同一个值，一定要保证这些实例的 Free 是幂等的。
 func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 	handlers := [logs.LevelFatal + 1]logs.Handler{}
 	for lv := range logs.LevelFatal + 1 {
-		if h, found := d[lv]; found && h != nil {
+		if h, found := d[lv]; found {
 			handlers[lv] = h
-			continue
 		}
-		panic("Dispatch: 需指定所有 Level 对应的对象")
 	}
 
 	return &dispatchHandler{handlers: handlers}
@@ -132,7 +138,10 @@ func (h *dispatchHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Att
 			return err
 		}
 		if index == int(lv) {
-			return h.handlers[lv].Handle(e, attrs[pos:pos+segLen], rattrs)
+			if hand := h.handlers[lv]; hand != nil {
+				return hand.Handle(e, attrs[pos:pos+segLen], rattrs)
+			}
+			return nil
 		}
 		pos += segLen
 	}
@@ -148,6 +157,8 @@ func (h *mergeHandler) Free() {
 
 func (h *dispatchHandler) Free() {
 	for _, hh := range h.handlers {
-		hh.Free()
+		if hh != nil {
+			hh.Free()
+		}
 	}
 }

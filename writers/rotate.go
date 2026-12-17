@@ -72,7 +72,7 @@ func NewRotate(prefix, ext, dir string, size int64) (io.WriteCloser, error) {
 			return nil, localeutil.Error("%s is not dir", dir)
 		}
 	} else if errors.Is(err, os.ErrNotExist) {
-		if err := os.MkdirAll(dir, os.ModePerm); err != nil { // 尝试创建目录
+		if err := os.MkdirAll(dir, 0o700); err != nil { // 尝试创建目录
 			return nil, err
 		}
 	} else {
@@ -114,7 +114,7 @@ func (r *rotate) createFile(createdAt time.Time) error {
 		}
 
 		path := filepath.Join(r.dir, name+r.ext)
-		w, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, os.ModePerm)
+		w, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 		if errors.Is(err, os.ErrExist) {
 			continue
 		}

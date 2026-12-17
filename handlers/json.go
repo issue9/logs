@@ -10,6 +10,7 @@ import (
 	"io"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/issue9/logs/v8"
@@ -74,6 +75,10 @@ func quote(v string) []byte {
 //
 // layout 时间的格式，不能包含双引号，否则会产生不正确的 JSON 格式。
 func WithJSONTimeFormat(layout string) JSONOption {
+	if strings.Contains(layout, "\"") {
+		panic("参数 layout 不能包含双引号")
+	}
+
 	return func(h *jsonHandler) { h.timeLayout = layout }
 }
 

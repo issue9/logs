@@ -54,6 +54,8 @@ type dispatchHandler struct {
 }
 
 // Merge 将多个 [Handler] 合并成一个 [Handler] 接口对象
+//
+// h 的资源也由创建的实例管理。
 func Merge(h ...logs.Handler) logs.Handler {
 	handlers := make([]logs.Handler, 0, len(h))
 	for _, hh := range h {
@@ -68,6 +70,8 @@ func Merge(h ...logs.Handler) logs.Handler {
 }
 
 // Dispatch 根据 [Level] 派发到不同的 [Handler] 对象
+//
+// d 键值的资源也由创建的实例管理。
 func Dispatch(d map[logs.Level]logs.Handler) logs.Handler {
 	handlers := [logs.LevelFatal + 1]logs.Handler{}
 	for lv := range logs.LevelFatal + 1 {

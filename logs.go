@@ -62,6 +62,8 @@ func map2Slice(p *localeutil.Printer, attrs map[string]any) []Attr {
 // New 创建 [Logs] 实例
 //
 // 如果 o 参数未指定 [WithLevels]，或是使用了空参数的 [WithLevels]，都表示禁用所有级别的日志。
+//
+// NOTE: 参数 h 由创建的 [Logs] 对象管理。即多个 New 方法不应该使用同一个 [Handler] 实例。
 func New(h Handler, o ...Option) *Logs {
 	if h == nil {
 		panic("参数 h 不能为空")

@@ -26,34 +26,9 @@ func WithTermTimeLayout(layout string) TermOption {
 	return func(h *termHandler) { h.timeLayout = layout }
 }
 
-// WithTermInfoColor 指定终端 [logs.LevelInfo] 级别日志的颜色
-func WithTermInfoColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelInfo] = c }
-}
-
-// WithTermDebugColor 指定终端 [logs.LevelDebug] 级别日志的颜色
-func WithTermDebugColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelDebug] = c }
-}
-
-// WithTermTraceColor 指定终端 [logs.LevelTrace] 级别日志的颜色
-func WithTermTraceColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelTrace] = c }
-}
-
-// WithTermWarnColor 指定终端 [logs.LevelWarn] 级别日志的颜色
-func WithTermWarnColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelWarn] = c }
-}
-
-// WithTermErrorColor 指定终端 [logs.LevelError] 级别日志的颜色
-func WithTermErrorColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelError] = c }
-}
-
-// WithTermFatalColor 指定终端 [logs.LevelFatal] 级别日志的颜色
-func WithTermFatalColor(c colors.Color) TermOption {
-	return func(h *termHandler) { h.colors[logs.LevelFatal] = c }
+// WithTermColor 指定终端 lv 级别日志的颜色
+func WithTermColor(lv logs.Level, c colors.Color) TermOption {
+	return func(h *termHandler) { h.colors[lv] = c }
 }
 
 // NewTerm 构建将日志写入终端的 [logs.Handler] 实现

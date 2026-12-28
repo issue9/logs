@@ -122,8 +122,6 @@ handlers.NewJSON(os.Stdout, handlers.WithJSONNameLevel("level"))
 handlers.NewTerm(os.Stdout, handlers.WithTermErrorColor(colors.Red)) // colors 来自 github.com/issue9/term/v3/colors
 ```
 
-JSON 和文本输出按原始浮点类型的精度格式化切片元素。JSON 无法将 NaN 和正负无穷大表示为数字。单条记录的字段或浮点切片中含有这些值时，`handlers.NewJSON` 会跳过该记录并通过 `WithErrorHandler` 报告错误。预处理公共字段失败时，该批字段不会写入后续记录。
-
 对应的 `WithXxx` 选项可自定义时间格式（如 `WithTextTimeLayout`、`WithJSONTimeFormat`、`WithTermTimeLayout`）、JSON 字段名、终端各级别颜色等。
 
 ### 输出目标

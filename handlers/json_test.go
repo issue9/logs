@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"testing"
 	"time"
 
@@ -34,7 +33,7 @@ func TestJSONHandler(t *testing.T) {
 	warn.AppendAttrs(map[string]any{"k1": "v1", "k2": "v2"})
 	e := l.WARN().NewRecord()
 	e.With("m1", marshalObject(`m"1`)).String("msg")
-	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:36","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
+	a.Equal(buf.String(), `{"l":"WARN","ms\"g":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:35","attrs":[{"k1":"v1"},{"k2":"v2"},{"m1":"m\"1"}]}`+"\n")
 
 	b1 := new(bytes.Buffer)
 	b2 := new(bytes.Buffer)
@@ -45,7 +44,7 @@ func TestJSONHandler(t *testing.T) {
 	warn = l.WARN()
 	e = warn.NewRecord()
 	e.With("m1", marshalObject("m1")).String("msg")
-	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:47","attrs":[{"m1":"m1"}]}`+"\n").
+	a.Equal(b1.String(), `{"level":"WARN","message":"msg","created":"`+now.Format(layout)+`","path":"`+path+`:46","attrs":[{"m1":"m1"}]}`+"\n").
 		Equal(b1.String(), b2.String())
 
 	// error
@@ -109,41 +108,4 @@ func TestJSONAppendValueAddedTypes(t *testing.T) {
 			a.NotError(err).Equal(string(got), "prefix:"+tt.want)
 		})
 	}
-}
-
-func TestJSONNonFiniteFloats(t *testing.T) {
-	for _, tt := range []struct {
-		name string
-		val  any
-	}{
-		{"float64 NaN", math.NaN()},
-		{"float32 NaN", float32(math.NaN())},
-		{"float64 +Inf", math.Inf(1)},
-		{"float32 -Inf", float32(math.Inf(-1))},
-		{"float32 slice", []float32{1, float32(math.NaN())}},
-		{"float64 slice", []float64{1, math.Inf(-1)}},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			a := assert.New(t, false)
-			buf, errBuf := new(bytes.Buffer), new(bytes.Buffer)
-			l := logs.New(NewJSON(buf), logs.WithLevels(logs.LevelInfo),
-				logs.WithErrorHandler(func(err any) { fmt.Fprint(errBuf, err) }))
-			l.INFO().With("number", tt.val).String("msg")
-			a.Empty(buf.Bytes()).NotEmpty(errBuf.Bytes())
-		})
-	}
-}
-
-func TestJSONPrepareInvalidFloat(t *testing.T) {
-	a := assert.New(t, false)
-	buf, errBuf := new(bytes.Buffer), new(bytes.Buffer)
-	h := NewJSON(buf)
-	dest, err := h.Prepare([]byte("prefix"), []logs.Attr{{K: "n", V: math.Inf(1)}})
-	a.Error(err).Equal(string(dest), "prefix")
-
-	l := logs.New(h, logs.WithLevels(logs.LevelInfo),
-		logs.WithAttrs(map[string]any{"n": math.NaN()}),
-		logs.WithErrorHandler(func(err any) { fmt.Fprint(errBuf, err) }))
-	l.INFO().With("n", []float32{0.1, 0.2}).String("msg")
-	a.NotEmpty(errBuf.Bytes()).Equal(buf.String(), "{\"level\":\"INFO\",\"message\":\"msg\",\"attrs\":[{\"n\":[0.1,0.2]}]}\n")
 }

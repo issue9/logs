@@ -7,9 +7,7 @@ package handlers
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"fmt"
 	"io"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -88,9 +86,6 @@ func WithJSONTimeFormat(layout string) JSONOption {
 //
 // 对于自定义类型，默认会使用 [json.Marshal] 进行编码，如果怕有性能问题，
 // 可为自定义类型实现 [JSONAppender] 用以加强性能。
-//
-// 浮点数及其切片中的 NaN 和正负无穷大无法编码为 JSON 数字，
-// 编码错误由 [logs.WithErrorHandler] 指定的函数处理。
 func NewJSON(w io.Writer, o ...JSONOption) logs.Handler {
 	h := &jsonHandler{
 		w:           writers.Lock(w),
@@ -187,11 +182,7 @@ func (h *jsonHandler) Handle(e *logs.Record, attrs []byte, rattrs []logs.Attr) e
 }
 
 func (h *jsonHandler) Prepare(dest []byte, attrs []logs.Attr) ([]byte, error) {
-	bs, err := h.buildAttrs(dest, attrs)
-	if err != nil {
-		return dest, err
-	}
-	return bs, nil
+	return h.buildAttrs(dest, attrs)
 }
 
 func (h *jsonHandler) buildAttrs(dest []byte, attrs []logs.Attr) (bs []byte, err error) {
@@ -252,9 +243,9 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 	case uint8:
 		dest = strconv.AppendUint(dest, uint64(v), 10)
 	case float32:
-		return appendFloat(dest, float64(v), 32)
+		dest = jsontext.AppendFloat(dest, float64(v), 32)
 	case float64:
-		return appendFloat(dest, v, 64)
+		dest = jsontext.AppendFloat(dest, float64(v), 64)
 	case time.Time:
 		dest = append(dest, '"')
 		dest = v.AppendFormat(dest, h.timeLayout)
@@ -293,9 +284,9 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 	case []uint64:
 		dest = appendUints(dest, v)
 	case []float32:
-		return appendFloats(dest, v, 32)
+		dest = appendFloats(dest, v, 32)
 	case []float64:
-		return appendFloats(dest, v, 64)
+		dest = appendFloats(dest, v, 64)
 	case []string:
 		dest = append(dest, '[')
 		for idx, u := range v {
@@ -366,23 +357,13 @@ func appendUints[T uint | uint8 | uint16 | uint32 | uint64](dest []byte, s []T) 
 	return append(dest, ']')
 }
 
-func appendFloat(dest []byte, v float64, bits int) ([]byte, error) {
-	if math.IsNaN(v) || math.IsInf(v, 0) {
-		return dest, fmt.Errorf("json: unsupported value: %v", v)
-	}
-	return jsontext.AppendFloat(dest, v, bits), nil
-}
-
-func appendFloats[T float32 | float64](dest []byte, s []T, bits int) ([]byte, error) {
+func appendFloats[T float32 | float64](dest []byte, s []T, bits int) []byte {
 	dest = append(dest, '[')
 	for idx, u := range s {
 		if idx > 0 {
 			dest = append(dest, ',')
 		}
-		var err error
-		if dest, err = appendFloat(dest, float64(u), bits); err != nil {
-			return dest, err
-		}
+		dest = jsontext.AppendFloat(dest, float64(u), bits)
 	}
-	return append(dest, ']'), nil
+	return append(dest, ']')
 }

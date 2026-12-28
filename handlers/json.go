@@ -284,9 +284,9 @@ func (h *jsonHandler) appendValue(dest []byte, val any) (bs []byte, err error) {
 	case []uint64:
 		dest = appendUints(dest, v)
 	case []float32:
-		dest = appendFloats(dest, v)
+		dest = appendFloats(dest, v, 32)
 	case []float64:
-		dest = appendFloats(dest, v)
+		dest = appendFloats(dest, v, 64)
 	case []string:
 		dest = append(dest, '[')
 		for idx, u := range v {
@@ -357,13 +357,13 @@ func appendUints[T uint | uint8 | uint16 | uint32 | uint64](dest []byte, s []T) 
 	return append(dest, ']')
 }
 
-func appendFloats[T float32 | float64](dest []byte, s []T) []byte {
+func appendFloats[T float32 | float64](dest []byte, s []T, bits int) []byte {
 	dest = append(dest, '[')
 	for idx, u := range s {
 		if idx > 0 {
 			dest = append(dest, ',')
 		}
-		dest = jsontext.AppendFloat(dest, float64(u), 64)
+		dest = jsontext.AppendFloat(dest, float64(u), bits)
 	}
 	return append(dest, ']')
 }
